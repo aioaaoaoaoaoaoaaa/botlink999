@@ -994,19 +994,13 @@ class ServerScraper:
             self.log(f"❌ Lỗi ghi {OUTPUT_FILE}: {e}")
 
     def _build_telegram_message(self):
-        """Tạo tin nhắn Telegram với đủ 5 loại campaign theo thứ tự chuẩn."""
+        """Tạo tin nhắn Telegram với các loại campaign cần thông báo."""
         campaign_order = [
             'Google 4 Step',
-            'Google 3 Step',
-            'Google 2 Step',
-            'Google 1 Step',
             'Social',
         ]
         telegram_labels = {
             'Google 4 Step': 'Mã 4',
-            'Google 3 Step': 'Mã 3',
-            'Google 2 Step': 'Mã 2',
-            'Google 1 Step': 'Mã 1',
             'Social': 'Social',
         }
         site_entries = []
