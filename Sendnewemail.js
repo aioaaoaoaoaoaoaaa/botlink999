@@ -34,15 +34,22 @@ function checkNewEmails() {
             }
 
             const subject = escapeHtml(msg.getSubject() || "Không có tiêu đề");
-            const body = escapeHtml(msg.getPlainBody().trim().slice(0, 500));
-
-            const text =
+            const rawBody = msg.getPlainBody().trim();
+            const header =
                 `${fromLine}\n` +
                 `<code>Title:</code> ${subject}\n` +
-                `<code>Content:</code>\n` +
-                `${body}`;
+                `<code>Content:</code>\n`;
 
-            sendTelegram(text);
+            const CHUNK_SIZE = 3500;
+            if (!rawBody) {
+                sendTelegram(header);
+            } else {
+                for (let offset = 0; offset < rawBody.length; offset += CHUNK_SIZE) {
+                    const part = escapeHtml(rawBody.slice(offset, offset + CHUNK_SIZE));
+                    const text = offset === 0 ? header + part : part;
+                    sendTelegram(text);
+                }
+            }
             if (msgTime > maxTime) maxTime = msgTime;
         }
     }
