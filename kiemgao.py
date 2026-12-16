@@ -993,6 +993,31 @@ class ServerScraper:
         except Exception as e:  # noqa: BLE001
             self.log(f"❌ Lỗi ghi {OUTPUT_FILE}: {e}")
 
+    def _get_usdt_p2p_price(self):
+        """Lấy giá Mua/Bán USDT/VND trên Binance P2P (trả về tuple hoặc None nếu lỗi)."""
+        try:
+            url = 'https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search'
+            prices = {}
+            # SELL = Merchant bán (giá bạn Mua), BUY = Merchant mua (giá bạn Bán)
+            for trade_type in ('SELL', 'BUY'):
+                resp = requests.post(
+                    url,
+                    json={
+                        'asset': 'USDT',
+                        'fiat': 'VND',
+                        'tradeType': trade_type,
+                        'page': 1,
+                        'rows': 1,
+                    },
+                    timeout=TELEGRAM_API_TIMEOUT,
+                )
+                data = resp.json()
+                prices[trade_type] = int(float(data['data'][0]['adv']['price']))
+            return f"{prices['SELL']:,}".replace(',', '.'), f"{prices['BUY']:,}".replace(',', '.')
+        except Exception as e:
+            self.log(f"⚠️  Không lấy được giá USDT Binance P2P: {e}")
+            return None
+
     def _build_telegram_message(self):
         """Tạo tin nhắn Telegram với các loại campaign cần thông báo."""
         campaign_order = [
@@ -1030,10 +1055,16 @@ class ServerScraper:
         val1_w = max(len(r[1]) for r in rows)
         val2_w = max(len(r[2]) for r in rows)
 
-        lines = [
+        lines = []
+        usdt_prices = self._get_usdt_p2p_price()
+        if usdt_prices:
+            buy_p, sell_p = usdt_prices
+            lines.append(f"<b>{'USDT:':<{name_w}}</b> {buy_p} - {sell_p}")
+
+        lines.extend(
             f"<b>{f'{name}:':<{name_w}}</b> {v1:>{val1_w}} - {v2:>{val2_w}}"
             for name, v1, v2 in rows
-        ]
+        )
 
         return "<pre>" + "\n".join(lines) + "</pre>"
 
