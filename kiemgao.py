@@ -1062,14 +1062,15 @@ class ServerScraper:
         usdt_prices = self._get_usdt_p2p_price()
         if usdt_prices:
             (buy_p, buy_nick), (sell_p, sell_nick) = usdt_prices
-            buy_str = f"{buy_p} ({buy_nick})" if buy_nick else buy_p
-            sell_str = f"{sell_p} ({sell_nick})" if sell_nick else sell_p
-            lines.append(f"<b>{'USDT:':<{name_w}}</b> {buy_str} - {sell_str}")
+            lines.append(f"{buy_p} - {buy_nick}" if buy_nick else buy_p)
 
         lines.extend(
             f"<b>{f'{name}:':<{name_w}}</b> {v1:>{val1_w}} - {v2:>{val2_w}}"
             for name, v1, v2 in rows
         )
+
+        if usdt_prices:
+            lines.append(f"{sell_p} - {sell_nick}" if sell_nick else sell_p)
 
         return "<pre>" + "\n".join(lines) + "</pre>"
 
