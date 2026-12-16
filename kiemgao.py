@@ -1050,23 +1050,21 @@ class ServerScraper:
         if not rows:
             return ""
 
+        name_w = max(len(r[0]) for r in rows) + 1  # +1 cho dấu ':'
+        val1_w = max(len(r[1]) for r in rows)
+        val2_w = max(len(r[2]) for r in rows)
+
+        lines = [
+            f"<b>{f'{name}:':<{name_w}}</b> {v1:>{val1_w}} - {v2:>{val2_w}}"
+            for name, v1, v2 in rows
+        ]
+
         usdt_prices = self._get_usdt_p2p_price()
-        camp_parts = [f"{v1}:{v2}" for _, v1, v2 in rows]
-
-        col_w = len(camp_parts[0])
         if usdt_prices:
             (buy_p, buy_nick), (sell_p, sell_nick) = usdt_prices
-            col_w = max(col_w, len(buy_nick), len(sell_nick))
-
-        if len(camp_parts) >= 2:
-            lines = [f"{camp_parts[0]:>{col_w}} - {camp_parts[1]}"]
-        else:
-            lines = [camp_parts[0]]
-
-        if usdt_prices:
-            (buy_p, buy_nick), (sell_p, sell_nick) = usdt_prices
-            lines.append(f"{buy_nick:<{col_w}} - {buy_p}")
-            lines.append(f"{sell_nick:<{col_w}} - {sell_p}")
+            nick_w = max(len(buy_nick), len(sell_nick))
+            lines.append(f"{buy_nick:<{nick_w}} - {buy_p}")
+            lines.append(f"{sell_nick:<{nick_w}} - {sell_p}")
 
         return "<pre>" + "\n".join(lines) + "</pre>"
 
