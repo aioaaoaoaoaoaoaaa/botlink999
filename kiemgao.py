@@ -1012,8 +1012,11 @@ class ServerScraper:
                     timeout=TELEGRAM_API_TIMEOUT,
                 )
                 data = resp.json()
-                prices[trade_type] = int(float(data['data'][0]['adv']['price']))
-            return f"{prices['SELL']:,}".replace(',', '.'), f"{prices['BUY']:,}".replace(',', '.')
+                item = data['data'][0]
+                price = int(float(item['adv']['price']))
+                nick = str(item.get('advertiser', {}).get('nickName', '')).strip()
+                prices[trade_type] = (f"{price:,}".replace(',', '.'), nick)
+            return prices['SELL'], prices['BUY']
         except Exception as e:
             self.log(f"⚠️  Không lấy được giá USDT Binance P2P: {e}")
             return None
@@ -1058,8 +1061,10 @@ class ServerScraper:
         lines = []
         usdt_prices = self._get_usdt_p2p_price()
         if usdt_prices:
-            buy_p, sell_p = usdt_prices
-            lines.append(f"<b>{'USDT:':<{name_w}}</b> {buy_p} - {sell_p}")
+            (buy_p, buy_nick), (sell_p, sell_nick) = usdt_prices
+            buy_str = f"{buy_p} ({buy_nick})" if buy_nick else buy_p
+            sell_str = f"{sell_p} ({sell_nick})" if sell_nick else sell_p
+            lines.append(f"<b>{'USDT:':<{name_w}}</b> {buy_str} - {sell_str}")
 
         lines.extend(
             f"<b>{f'{name}:':<{name_w}}</b> {v1:>{val1_w}} - {v2:>{val2_w}}"
