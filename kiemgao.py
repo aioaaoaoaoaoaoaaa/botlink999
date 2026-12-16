@@ -1031,7 +1031,7 @@ class ServerScraper:
         val2_w = max(len(r[2]) for r in rows)
 
         lines = [
-            f"<code>{f'{name}:':<{name_w}} {v1:>{val1_w}} - {v2:>{val2_w}}</code>"
+            f"<code>{f'{name}:':<{name_w}}</code> {v1:>{val1_w}} - {v2:>{val2_w}}"
             for name, v1, v2 in rows
         ]
 
