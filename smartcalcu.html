@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tính Bán USDT P2P Tối Ưu</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-bg: rgba(16, 185, 129, 0.12);
+      --danger: #f43f5e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 14px 48px;
+      line-height: 1.5;
+    }
+    .container { max-width: 820px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; margin: 0 0 6px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    input {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    .merchant-row {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1.2fr auto;
+      gap: 10px;
+      align-items: end;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .merchant-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    @media (max-width: 600px) {
+      .merchant-row { grid-template-columns: 1fr 1fr; }
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .btn-add { background: #334155; color: var(--text); }
+    .btn-add:hover { background: #475569; }
+    .btn-del { background: rgba(244, 63, 94, 0.15); color: var(--danger); padding: 9px 11px; }
+    .btn-del:hover { background: rgba(244, 63, 94, 0.25); }
+    .best-box {
+      background: var(--accent-bg);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .best-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #06281e;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .best-title { font-size: 1.15rem; font-weight: 700; margin: 0 0 4px; }
+    .best-money { font-size: 1.5rem; font-weight: 800; color: var(--accent); margin: 4px 0; }
+    .best-detail { font-size: 0.9rem; color: #cbd5e1; margin: 6px 0 0; }
+    .opt-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .opt-item.invalid { opacity: 0.55; }
+    .opt-name { font-weight: 600; font-size: 0.95rem; }
+    .opt-sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .opt-val { font-weight: 700; font-size: 1.05rem; text-align: right; }
+    .tag-err { color: var(--danger); font-size: 0.8rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Tính Phương Án Bán USDT P2P Tối Ưu</h1>
+    <p class="sub">Tự động tính toán số lệnh, phí giao dịch và giới hạn Min/Max để tìm phương án thu về nhiều VNĐ nhất.</p>
+
+    <div class="card">
+      <div class="card-title">1. Thông số chung</div>
+      <div class="grid-3">
+        <div>
+          <label>Số dư hiện có (USDT)</label>
+          <input type="number" id="balance" step="0.01" value="23.57" />
+        </div>
+        <div>
+          <label>Phí mỗi lệnh bán (USDT)</label>
+          <input type="number" id="fee" step="0.01" value="0.07" />
+        </div>
+        <div>
+          <label>Giá trị tối thiểu / lệnh (VNĐ)</label>
+          <input type="number" id="minVnd" step="1000" value="150000" />
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>2. Danh sách thương nhân</span>
+        <button class="btn-add" onclick="addMerchant()">+ Thêm thương nhân</button>
+      </div>
+      <div id="merchants"></div>
+    </div>
+
+    <div id="bestResult"></div>
+
+    <div class="card">
+      <div class="card-title">3. So sánh tất cả phương án</div>
+      <div id="allOptions"></div>
+    </div>
+  </div>
+
+  <script>
+    let merchants = [
+      { name: "Tn1", rate: 26450, maxVnd: 500000 },
+      { name: "Tn2", rate: 26250, maxVnd: 1000000 },
+    ];
+
+    const fmtVnd = (n) => Math.round(n).toLocaleString("vi-VN") + " đ";
+    const fmtUsdt = (n) => Number(n.toFixed(4)) + " USDT";
+
+    function renderMerchants() {
+      const box = document.getElementById("merchants");
+      box.innerHTML = merchants
+        .map(
+          (m, idx) => `
+        <div class="merchant-row">
+          <div>
+            <label>Tên thương nhân</label>
+            <input type="text" value="${m.name}" oninput="updateMerchant(${idx}, 'name', this.value)" />
+          </div>
+          <div>
+            <label>Tỷ giá (VNĐ/USDT)</label>
+            <input type="number" step="1" value="${m.rate}" oninput="updateMerchant(${idx}, 'rate', this.value)" />
+          </div>
+          <div>
+            <label>Giới hạn Max / lệnh (VNĐ)</label>
+            <input type="number" step="1000" value="${m.maxVnd}" oninput="updateMerchant(${idx}, 'maxVnd', this.value)" />
+          </div>
+          <button class="btn-del" onclick="removeMerchant(${idx})" ${merchants.length <= 1 ? "disabled" : ""}>Xóa</button>
+        </div>
+      `
+        )
+        .join("");
+    }
+
+    function updateMerchant(idx, key, val) {
+      merchants[idx][key] = key === "name" ? val : parseFloat(val) || 0;
+      calculate();
+    }
+
+    function addMerchant() {
+      merchants.push({ name: `Tn${merchants.length + 1}`, rate: 26000, maxVnd: 1000000 });
+      renderMerchants();
+      calculate();
+    }
+
+    function removeMerchant(idx) {
+      if (merchants.length <= 1) return;
+      merchants.splice(idx, 1);
+      renderMerchants();
+      calculate();
+    }
+
+    function calculate() {
+      const balance = parseFloat(document.getElementById("balance").value) || 0;
+      const fee = parseFloat(document.getElementById("fee").value) || 0;
+      const minVnd = parseFloat(document.getElementById("minVnd").value) || 0;
+
+      const options = [];
+
+      // 1. Bán toàn bộ cho 1 thương nhân (tự tìm số lệnh k ít nhất hợp lệ)
+      for (const m of merchants) {
+        if (m.rate <= 0 || m.maxVnd <= 0) continue;
+        let found = false;
+        for (let k = 1; k <= 20; k++) {
+          const netUsdt = balance - k * fee;
+          if (netUsdt <= 0) break;
+          const totalVnd = netUsdt * m.rate;
+          const perOrderVnd = totalVnd / k;
+          if (perOrderVnd >= minVnd && perOrderVnd <= m.maxVnd) {
+            options.push({
+              valid: true,
+              title: `Bán ${k} lệnh cho ${m.name}`,
+              vnd: totalVnd,
+              detail: `Thực bán ${fmtUsdt(netUsdt)} (phí ${fmtUsdt(k * fee)}). Chia đều mỗi lệnh ${fmtUsdt(netUsdt / k)} ≈ ${fmtVnd(perOrderVnd)}.`,
+            });
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          const net1 = balance - fee;
+          const vnd1 = net1 * m.rate;
+          let reason = "Không chia được lệnh hợp lệ";
+          if (net1 <= 0) reason = "Số dư không đủ trả phí";
+          else if (vnd1 < minVnd) reason = `Dưới mức Min (${fmtVnd(minVnd)})`;
+          options.push({
+            valid: false,
+            title: `Bán cho ${m.name}`,
+            vnd: 0,
+            detail: reason,
+          });
+        }
+      }
+
+      // 2. Kết hợp 2 thương nhân (1 lệnh Max ở Tn giá cao + phần dư ở Tn còn lại)
+      if (merchants.length >= 2) {
+        const sorted = [...merchants].sort((a, b) => b.rate - a.rate);
+        const hi = sorted[0];
+        const lo = sorted[1];
+        const net2 = balance - 2 * fee;
+        if (net2 > 0 && hi.rate > 0 && lo.rate > 0) {
+          const usdtHi = Math.min(net2, hi.maxVnd / hi.rate);
+          const usdtLo = net2 - usdtHi;
+          const vndHi = usdtHi * hi.rate;
+          const vndLo = usdtLo * lo.rate;
+          const validCombo = vndHi >= minVnd && vndHi <= hi.maxVnd && vndLo >= minVnd && vndLo <= lo.maxVnd;
+          options.push({
+            valid: validCombo,
+            title: `Kết hợp ${hi.name} + ${lo.name} (2 lệnh)`,
+            vnd: validCombo ? vndHi + vndLo : 0,
+            detail: validCombo
+              ? `Lệnh 1 (${hi.name}): ${fmtUsdt(usdtHi)} ≈ ${fmtVnd(vndHi)} | Lệnh 2 (${lo.name}): ${fmtUsdt(usdtLo)} ≈ ${fmtVnd(vndLo)}.`
+              : `Không thỏa Min/Max khi tách 2 lệnh (${hi.name}: ${fmtVnd(vndHi)}, ${lo.name}: ${fmtVnd(vndLo)}).`,
+          });
+        }
+      }
+
+      const validOpts = options.filter((o) => o.valid).sort((a, b) => b.vnd - a.vnd);
+      const invalidOpts = options.filter((o) => !o.valid);
+
+      const bestBox = document.getElementById("bestResult");
+      if (validOpts.length > 0) {
+        const best = validOpts[0];
+        const diff = validOpts.length > 1 ? best.vnd - validOpts[1].vnd : 0;
+        bestBox.innerHTML = `
+          <div class="best-box">
+            <span class="best-badge">PHƯƠNG ÁN TỐI ƯU NHẤT</span>
+            <div class="best-title">${best.title}</div>
+            <div class="best-money">${fmtVnd(best.vnd)}</div>
+            <div class="best-detail">${best.detail}${diff > 0 ? `<br><b>Lợi hơn phương án kế tiếp:</b> +${fmtVnd(diff)}` : ""}</div>
+          </div>
+        `;
+      } else {
+        bestBox.innerHTML = `
+          <div class="best-box" style="border-color: var(--danger); background: rgba(244,63,94,0.1);">
+            <div class="best-title" style="color: var(--danger);">Không có phương án hợp lệ</div>
+            <div class="best-detail">Hãy kiểm tra lại số dư, phí hoặc giới hạn Min/Max.</div>
+          </div>
+        `;
+      }
+
+      document.getElementById("allOptions").innerHTML = [...validOpts, ...invalidOpts]
+        .map(
+          (o, i) => `
+        <div class="opt-item ${o.valid ? "" : "invalid"}">
+          <div>
+            <div class="opt-name">${o.valid && i === 0 ? "🏆 " : ""}${o.title}</div>
+            <div class="opt-sub">${o.detail}</div>
+          </div>
+          <div class="opt-val">${o.valid ? fmtVnd(o.vnd) : '<span class="tag-err">Không hợp lệ</span>'}</div>
+        </div>
+      `
+        )
+        .join("");
+    }
+
+    document.getElementById("balance").addEventListener("input", calculate);
+    document.getElementById("fee").addEventListener("input", calculate);
+    document.getElementById("minVnd").addEventListener("input", calculate);
+
+    renderMerchants();
+    calculate();
+  </script>
+</body>
+</html>
