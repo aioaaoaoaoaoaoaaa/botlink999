@@ -20,14 +20,26 @@ function checkNewEmails() {
             const msgTime = msg.getDate().getTime();
             if (msgTime <= lastTime) continue;
 
-            const from = escapeHtml(msg.getFrom());
-            const subject = escapeHtml(msg.getSubject() || "(Không có tiêu đề)");
+            const rawFrom = msg.getFrom().trim();
+            const match = rawFrom.match(/^(.*?)<([^>]+)>$/);
+            let fromLine;
+            if (match) {
+                const name = match[1].trim().replace(/^["']+|["']+$/g, "").trim();
+                const email = match[2].trim();
+                fromLine = name
+                    ? `<code>${escapeHtml(name)}</code> - ${escapeHtml(email)}`
+                    : escapeHtml(email);
+            } else {
+                fromLine = escapeHtml(rawFrom);
+            }
+
+            const subject = escapeHtml(msg.getSubject() || "Không có tiêu đề");
             const body = escapeHtml(msg.getPlainBody().trim().slice(0, 500));
 
             const text =
-                `📧 <b>Gmail mới</b>\n` +
-                `<b>Từ:</b> ${from}\n` +
-                `<b>Tiêu đề:</b> ${subject}\n\n` +
+                `${fromLine}\n` +
+                `<code>Title:</code> ${subject}\n` +
+                `<code>Content:</code>\n` +
                 `${body}`;
 
             sendTelegram(text);
