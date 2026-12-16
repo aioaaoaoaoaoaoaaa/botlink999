@@ -1031,11 +1031,11 @@ class ServerScraper:
         val2_w = max(len(r[2]) for r in rows)
 
         lines = [
-            f"<code>{f'{name}:':<{name_w}}</code> {v1:>{val1_w}} - {v2:>{val2_w}}"
+            f"<b>{f'{name}:':<{name_w}}</b> {v1:>{val1_w}} - {v2:>{val2_w}}"
             for name, v1, v2 in rows
         ]
 
-        return "\n".join(lines)
+        return "<pre>" + "\n".join(lines) + "</pre>"
 
     def _countdown(self):
         """Đếm ngược tới lần scrape tiếp theo, có thể ngắt bằng stop event."""
