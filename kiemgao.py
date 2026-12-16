@@ -645,11 +645,7 @@ class ServerScraper:
             self.site2_campaign_info = []
             self.log("🗑️  Đã reset campaign info")
 
-            if self.last_telegram_message_id:
-                self.log(f"🗑️  Đã reset telegram message_id (giữ chat_id: {self.telegram_chat_id})")
-                self.last_telegram_message_id = None
-
-            self.log("✅ Đã reset hoàn toàn trạng thái scraper (chỉ giữ telegram chat ID)")
+            self.log("✅ Đã reset trạng thái scraper (giữ telegram chat ID và message_id)")
             return True
         except Exception as e:  # noqa: BLE001
             self.log(f"❌ Lỗi khi reset trạng thái: {e}")
