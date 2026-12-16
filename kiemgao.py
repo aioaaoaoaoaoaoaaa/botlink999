@@ -497,7 +497,13 @@ class ServerScraper:
             self.log("⚠️  Không có Telegram config, bỏ qua gửi tin nhắn")
             return False
 
-        # Xóa tin nhắn cũ nếu có
+        # Xóa tin nhắn cũ nếu có; nếu mất state (Render restart), thử lấy từ pinned_message
+        if not self.last_telegram_message_id:
+            chat_info = self._telegram_api('getChat', {'chat_id': self.telegram_chat_id})
+            pinned = (chat_info or {}).get('result', {}).get('pinned_message', {})
+            if pinned.get('from', {}).get('is_bot') and pinned.get('message_id'):
+                self.last_telegram_message_id = pinned['message_id']
+
         if self.last_telegram_message_id:
             self.delete_telegram_message(self.last_telegram_message_id)
 
@@ -510,6 +516,11 @@ class ServerScraper:
         if result and result.get('ok'):
             self.last_telegram_message_id = result['result']['message_id']
             self.save_telegram_state()  # Lưu vào file
+            self._telegram_api('pinChatMessage', {
+                'chat_id': self.telegram_chat_id,
+                'message_id': self.last_telegram_message_id,
+                'disable_notification': True,
+            })
             self.log("✅ Đã gửi tin nhắn Telegram")
             return True
 
