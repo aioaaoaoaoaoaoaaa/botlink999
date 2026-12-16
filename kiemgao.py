@@ -253,6 +253,7 @@ class ServerScraper:
         # Telegram config
         self.telegram_bot_token = os.getenv('TELEGRAM_BOT_TOKEN', '')
         self.telegram_chat_id = os.getenv('TELEGRAM_CHAT_ID', '')
+        self.telegram_state_url = os.getenv('TELEGRAM_STATE_URL', '')
         self.last_telegram_message_id = None  # ID tin nhắn cuối cùng để xóa
         self.site1_campaign_info = []
         self.site2_campaign_info = []
@@ -448,6 +449,15 @@ class ServerScraper:
             }
             with self._state_lock:
                 self._atomic_write_json(TELEGRAM_STATE_FILE, state)
+            if self.telegram_state_url and self.last_telegram_message_id:
+                try:
+                    requests.post(
+                        self.telegram_state_url,
+                        json={'last_message_id': self.last_telegram_message_id},
+                        timeout=TELEGRAM_API_TIMEOUT,
+                    )
+                except Exception as e:
+                    self.log(f"⚠️  Không lưu được telegram state lên GAS: {e}")
             return True
         except Exception as e:  # noqa: BLE001
             self.log(f"❌ Lỗi khi lưu telegram state: {e}")
@@ -497,12 +507,15 @@ class ServerScraper:
             self.log("⚠️  Không có Telegram config, bỏ qua gửi tin nhắn")
             return False
 
-        # Xóa tin nhắn cũ nếu có; nếu mất state (Render restart), thử lấy từ pinned_message
-        if not self.last_telegram_message_id:
-            chat_info = self._telegram_api('getChat', {'chat_id': self.telegram_chat_id})
-            pinned = (chat_info or {}).get('result', {}).get('pinned_message', {})
-            if pinned.get('from', {}).get('is_bot') and pinned.get('message_id'):
-                self.last_telegram_message_id = pinned['message_id']
+        # Xóa tin nhắn cũ nếu có; nếu mất state (Render restart), thử lấy từ GAS
+        if not self.last_telegram_message_id and self.telegram_state_url:
+            try:
+                resp = requests.get(self.telegram_state_url, timeout=TELEGRAM_API_TIMEOUT)
+                msg_id = resp.json().get('last_message_id')
+                if msg_id:
+                    self.last_telegram_message_id = msg_id
+            except Exception as e:
+                self.log(f"⚠️  Không lấy được telegram state từ GAS: {e}")
 
         if self.last_telegram_message_id:
             self.delete_telegram_message(self.last_telegram_message_id)
@@ -516,11 +529,6 @@ class ServerScraper:
         if result and result.get('ok'):
             self.last_telegram_message_id = result['result']['message_id']
             self.save_telegram_state()  # Lưu vào file
-            self._telegram_api('pinChatMessage', {
-                'chat_id': self.telegram_chat_id,
-                'message_id': self.last_telegram_message_id,
-                'disable_notification': True,
-            })
             self.log("✅ Đã gửi tin nhắn Telegram")
             return True
 
