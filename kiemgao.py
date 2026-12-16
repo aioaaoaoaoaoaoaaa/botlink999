@@ -999,10 +999,6 @@ class ServerScraper:
             'Google 4 Step',
             'Social',
         ]
-        telegram_labels = {
-            'Google 4 Step': 'Mã 4',
-            'Social': 'Social',
-        }
         site_entries = []
 
         # Site 2 (Win)
@@ -1019,16 +1015,25 @@ class ServerScraper:
         # Đảm bảo site App luôn đứng trước Win trong thông báo.
         site_entries.sort(key=lambda s: 0 if 'app' in s[0].lower() else 1)
 
-        lines = []
+        rows = []
         for short_name, camp_info_list in site_entries:
             values = {camp_type: '0' for camp_type in campaign_order}
             for item in camp_info_list or []:
                 if isinstance(item, dict) and item.get('type') in values:
                     values[item['type']] = str(item.get('remaining', '0')).strip()
+            rows.append((short_name, values['Google 4 Step'], values['Social']))
 
-            lines.append(f"<code>{short_name}:</code>")
-            for camp_type in campaign_order:
-                lines.append(f"<code>{telegram_labels[camp_type]:<6}:</code> {values[camp_type]}")
+        if not rows:
+            return ""
+
+        name_w = max(len(r[0]) for r in rows) + 1  # +1 cho dấu ':'
+        val1_w = max(len(r[1]) for r in rows)
+        val2_w = max(len(r[2]) for r in rows)
+
+        lines = [
+            f"<code>{f'{name}:':<{name_w}} {v1:>{val1_w}} - {v2:>{val2_w}}</code>"
+            for name, v1, v2 in rows
+        ]
 
         return "\n".join(lines)
 
