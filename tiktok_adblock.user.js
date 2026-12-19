@@ -9,6 +9,8 @@
 // @grant        GM_xmlhttpRequest
 // @connect      p2p.binance.com
 // @connect      api.binance.com
+// @connect      script.google.com
+// @connect      script.googleusercontent.com
 // ==/UserScript==
 
 (function () {
@@ -413,21 +415,50 @@
         return box;
     }
 
+    const GAS_STATE_URL = 'https://script.google.com/macros/s/AKfycbyNFeP1tDkiwmaltgNOR7snh-tWaG9uIlzpnz0Kn9HGt8pv_fIjt0tV3BOiOttZseXl/exec';
+
+    function fetchBotMessage() {
+        return new Promise((resolve) => {
+            GM_xmlhttpRequest({
+                method: 'GET',
+                url: GAS_STATE_URL,
+                timeout: 10000,
+                onload: (res) => {
+                    try {
+                        const json = JSON.parse(res.responseText);
+                        resolve(json && json.last_message_text ? json.last_message_text : '');
+                    } catch {
+                        resolve('');
+                    }
+                },
+                onerror: () => resolve(''),
+                ontimeout: () => resolve('')
+            });
+        });
+    }
+
+    function extractBotSummary(botText) {
+        if (!botText) return '--';
+        const lines = botText.split('\n').map((l) => l.trim()).filter(Boolean);
+        const appWin = lines.filter((l) => /^(App|Win)\s*:/i.test(l));
+        return appWin.length ? appWin.join(' | ') : '--';
+    }
+
     async function updateBinancePrices() {
         const body = document.getElementById('tt-binance-body');
         if (!body) return;
         try {
-            const [sellData, buyData, btcPrice] = await Promise.all([
+            const [sellData, buyData, botText] = await Promise.all([
                 fetchBinanceP2P('SELL'),
                 fetchBinanceP2P('BUY'),
-                fetchBinanceBtcPrice()
+                fetchBotMessage()
             ]);
             const now = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             const row = document.createElement('div');
             row.style.cssText = 'display:flex;align-items:center;gap:9px;';
             row.appendChild(makePriceBox(sellData.price, 'rgba(14,203,129,0.45)', '#0ecb81'));
             row.appendChild(makePriceBox(buyData.price, 'rgba(246,70,93,0.45)', '#f6465d'));
-            row.appendChild(makePriceBox(btcPrice, 'rgba(240,185,11,0.55)', '#F0B90B'));
+            row.appendChild(makePriceBox(extractBotSummary(botText), 'rgba(240,185,11,0.55)', '#F0B90B'));
 
             const timeEl = document.createElement('div');
             timeEl.style.cssText = 'text-align:center;font-size:11px;color:#fff;margin-top:4px;';

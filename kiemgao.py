@@ -438,7 +438,7 @@ class ServerScraper:
 
     # ------------------------------ Telegram state ------------------------------
 
-    def save_telegram_state(self):
+    def save_telegram_state(self, message_text=None):
         """Lưu trạng thái Telegram (chat_id, message_id) vào file (atomic)."""
         try:
             state = {
@@ -451,9 +451,12 @@ class ServerScraper:
                 self._atomic_write_json(TELEGRAM_STATE_FILE, state)
             if self.telegram_state_url and self.last_telegram_message_id:
                 try:
+                    payload = {'last_message_id': self.last_telegram_message_id}
+                    if message_text is not None:
+                        payload['last_message_text'] = message_text
                     requests.post(
                         self.telegram_state_url,
-                        json={'last_message_id': self.last_telegram_message_id},
+                        json=payload,
                         timeout=TELEGRAM_API_TIMEOUT,
                     )
                 except Exception as e:
@@ -528,7 +531,11 @@ class ServerScraper:
 
         if result and result.get('ok'):
             self.last_telegram_message_id = result['result']['message_id']
-            self.save_telegram_state()  # Lưu vào file
+            plain_text = (
+                message.replace('<pre>', '').replace('</pre>', '')
+                .replace('<b>', '').replace('</b>', '')
+            )
+            self.save_telegram_state(plain_text)  # Lưu vào file + GAS
             self.log("✅ Đã gửi tin nhắn Telegram")
             return True
 
