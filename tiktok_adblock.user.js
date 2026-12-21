@@ -289,14 +289,14 @@
             wrap.style.right = 'auto';
             wrap.style.bottom = '8px';
             wrap.style.left = '50%';
-            wrap.style.transform = 'translateX(-50%) scale(0.7)';
+            wrap.style.transform = 'translateX(-50%) scale(1.05)';
             wrap.style.transformOrigin = 'bottom center';
         } else {
             wrap.style.top = '8px';
             wrap.style.right = '16px';
             wrap.style.bottom = 'auto';
             wrap.style.left = 'auto';
-            wrap.style.transform = 'scale(0.7)';
+            wrap.style.transform = 'scale(1.05)';
             wrap.style.transformOrigin = 'top right';
         }
     }
@@ -464,7 +464,7 @@
         const lines = botText.split('\n').map((l) => l.trim()).filter(Boolean);
         const parts = [];
         for (const line of lines) {
-            const m = line.match(/^(?:App|Win)\s*:\s*(\d+)\s*-\s*(\d+)/i);
+            const m = line.match(/^(?:App|Win)\s*:\s*([\d,\.]+)\s*-\s*([\d,\.]+)/i);
             if (m) parts.push(`${m[1]}:${m[2]}`);
         }
         return parts.length ? parts.join(' - ') : '--';
@@ -544,7 +544,7 @@
             panel.style.top = '8px';
             panel.style.right = '16px';
             panel.style.zIndex = '99999';
-            panel.style.transform = 'scale(0.7)';
+            panel.style.transform = 'scale(1.05)';
             panel.style.transformOrigin = 'top right';
             document.body.appendChild(panel);
         }
@@ -555,7 +555,7 @@
         if (isTikTok && document.body && !document.getElementById('tt-floating-controls')) {
             const wrap = document.createElement('div');
             wrap.id = 'tt-floating-controls';
-            wrap.style.cssText = 'position:fixed;top:8px;right:16px;z-index:99999;display:flex;align-items:center;gap:8px;pointer-events:none;transform:scale(0.7);transform-origin:top right;';
+            wrap.style.cssText = 'position:fixed;top:8px;right:16px;z-index:99999;display:flex;align-items:center;gap:8px;pointer-events:none;transform:scale(1.05);transform-origin:top right;';
 
             wrap.appendChild(createToggleBtn('tt-livelist-toggle-btn', 'Live LIST', LIVE_LIST_STORAGE_KEY, applyLiveListState));
             wrap.appendChild(createToggleBtn('tt-viewer-toggle-btn', 'Người xem', STORAGE_KEY, applyPublicScreenState, true));
