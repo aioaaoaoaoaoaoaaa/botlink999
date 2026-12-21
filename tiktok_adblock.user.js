@@ -281,6 +281,26 @@
     }
 
     const LIVE_LIST_STORAGE_KEY = 'tt_hide_live_list';
+    function updateFloatingControlsPosition(liveListHidden) {
+        const wrap = document.getElementById('tt-floating-controls');
+        if (!wrap) return;
+        if (liveListHidden) {
+            wrap.style.top = 'auto';
+            wrap.style.right = 'auto';
+            wrap.style.bottom = '8px';
+            wrap.style.left = '50%';
+            wrap.style.transform = 'translateX(-50%) scale(0.7)';
+            wrap.style.transformOrigin = 'bottom center';
+        } else {
+            wrap.style.top = '8px';
+            wrap.style.right = '16px';
+            wrap.style.bottom = 'auto';
+            wrap.style.left = 'auto';
+            wrap.style.transform = 'scale(0.7)';
+            wrap.style.transformOrigin = 'top right';
+        }
+    }
+
     function applyLiveListState(hide) {
         let hideStyle = document.getElementById('tiktok-hide-live-list-css');
         if (hide) {
@@ -297,6 +317,7 @@
         } else if (hideStyle) {
             hideStyle.remove();
         }
+        updateFloatingControlsPosition(hide);
     }
 
     function createToggleBtn(id, label, storageKey, applyFn) {
@@ -458,13 +479,20 @@
                 fetchBotMessage()
             ]);
             const now = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            const row = document.createElement('div');
-            row.style.cssText = 'display:flex;align-items:center;gap:9px;';
-            row.appendChild(makePriceBox(sellData.price, 'rgba(14,203,129,0.45)', '#0ecb81'));
-            row.appendChild(makePriceBox(buyData.price, 'rgba(246,70,93,0.45)', '#f6465d'));
-            row.appendChild(makePriceBox(`${extractBotSummary(botText)} (${now})`, 'rgba(240,185,11,0.55)', '#F0B90B'));
+            const box = document.createElement('div');
+            box.style.cssText = 'padding:4px 10px;border-radius:7px;background:rgba(18,18,18,0.75);border:1px solid rgba(255,255,255,0.2);text-align:center;backdrop-filter:blur(6px);white-space:nowrap;';
 
-            body.replaceChildren(row);
+            const line1 = document.createElement('div');
+            line1.style.cssText = 'font-size:12px;font-weight:700;line-height:1.25;';
+            line1.innerHTML = `<span style="color:#0ecb81">${sellData.price}</span> <span style="color:#94a3b8">-</span> <span style="color:#f6465d">${buyData.price}</span>`;
+
+            const line2 = document.createElement('div');
+            line2.style.cssText = 'font-size:9px;font-weight:700;color:#F0B90B;margin-top:1px;';
+            line2.innerHTML = `${extractBotSummary(botText)} <span style="color:#38bdf8">(${now})</span>`;
+
+            box.appendChild(line1);
+            box.appendChild(line2);
+            body.replaceChildren(box);
         } catch (err) {
             const errEl = document.createElement('div');
             errEl.style.cssText = 'color:#f6465d;font-size:12px;padding:6px;';
@@ -485,12 +513,8 @@
         const panel = document.createElement('div');
         panel.id = 'tt-binance-panel';
         panel.style.cssText = [
-            'position:fixed',
-            'top:0px',
-            'left:50%',
-            'transform:translateX(-50%)',
+            'position:relative',
             'width:auto',
-            'z-index:99999',
             'display:flex',
             'flex-direction:column',
             'background:transparent',
@@ -498,35 +522,48 @@
             'border-radius:12px',
             'color:#fff',
             'overflow:hidden',
-            'font-family:system-ui,-apple-system,sans-serif'
+            'font-family:system-ui,-apple-system,sans-serif',
+            'pointer-events:auto'
         ].join(';');
 
         const body = document.createElement('div');
         body.id = 'tt-binance-body';
-        body.style.cssText = 'padding:2px 8px;';
+        body.style.cssText = 'padding:0;';
         const loadingEl = document.createElement('div');
-        loadingEl.style.cssText = 'color:#aaa;font-size:12px;text-align:center;padding:8px;';
+        loadingEl.style.cssText = 'color:#aaa;font-size:10px;text-align:center;padding:4px 8px;';
         loadingEl.textContent = 'Đang tải giá...';
         body.appendChild(loadingEl);
 
         panel.appendChild(body);
-        document.body.appendChild(panel);
+        const wrap = document.getElementById('tt-floating-controls');
+        if (wrap) {
+            wrap.appendChild(panel);
+        } else {
+            panel.style.position = 'fixed';
+            panel.style.top = '8px';
+            panel.style.right = '16px';
+            panel.style.zIndex = '99999';
+            panel.style.transform = 'scale(0.7)';
+            panel.style.transformOrigin = 'top right';
+            document.body.appendChild(panel);
+        }
         startBinancePolling();
     }
 
     function ensureViewerToggleButton() {
+        if (isTikTok && document.body && !document.getElementById('tt-floating-controls')) {
+            const wrap = document.createElement('div');
+            wrap.id = 'tt-floating-controls';
+            wrap.style.cssText = 'position:fixed;top:8px;right:16px;z-index:99999;display:flex;align-items:center;gap:8px;pointer-events:none;transform:scale(0.7);transform-origin:top right;';
+
+            wrap.appendChild(createToggleBtn('tt-livelist-toggle-btn', 'Live LIST', LIVE_LIST_STORAGE_KEY, applyLiveListState));
+            wrap.appendChild(createToggleBtn('tt-viewer-toggle-btn', 'Người xem', STORAGE_KEY, applyPublicScreenState));
+            Array.from(wrap.children).forEach((btn) => { btn.style.pointerEvents = 'auto'; });
+
+            document.body.appendChild(wrap);
+            updateFloatingControlsPosition(localStorage.getItem(LIVE_LIST_STORAGE_KEY) === '1');
+        }
         ensureBinancePanel();
-        if (!isTikTok || !document.body || document.getElementById('tt-floating-controls')) return;
-
-        const wrap = document.createElement('div');
-        wrap.id = 'tt-floating-controls';
-        wrap.style.cssText = 'position:fixed;bottom:72px;right:16px;z-index:99999;display:flex;align-items:center;gap:8px;pointer-events:none;';
-
-        wrap.appendChild(createToggleBtn('tt-livelist-toggle-btn', 'Live LIST', LIVE_LIST_STORAGE_KEY, applyLiveListState));
-        wrap.appendChild(createToggleBtn('tt-viewer-toggle-btn', 'Người xem', STORAGE_KEY, applyPublicScreenState));
-        Array.from(wrap.children).forEach((btn) => { btn.style.pointerEvents = 'auto'; });
-
-        document.body.appendChild(wrap);
     }
 
     if (document.readyState === 'loading') {
