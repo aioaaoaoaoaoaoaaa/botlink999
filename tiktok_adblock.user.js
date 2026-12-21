@@ -97,11 +97,11 @@
                 [data-key-interaction="side_nav"] {
                     position: fixed !important;
                     left: 0 !important;
-                    right: 0 !important;
+                    right: auto !important;
                     bottom: 0 !important;
                     top: auto !important;
-                    width: 100vw !important;
-                    max-width: 100vw !important;
+                    width: calc(100vw - var(--live-chat-width, 360px) - 24px) !important;
+                    max-width: calc(100vw - var(--live-chat-width, 360px) - 24px) !important;
                     height: auto !important;
                     min-height: 0 !important;
                     max-height: 200px !important;
@@ -415,7 +415,7 @@
         return box;
     }
 
-    const GAS_STATE_URL = 'https://script.google.com/macros/s/AKfycbyNFeP1tDkiwmaltgNOR7snh-tWaG9uIlzpnz0Kn9HGt8pv_fIjt0tV3BOiOttZseXl/exec';
+    const GAS_STATE_URL = 'https://script.google.com/macros/s/AKfycby1OwNAVvYVOm0ZWPs4whBGD2Yk1g1g95vF75BYH8_97Vxdx1BaE0Ps8ZBnNuSiVT-Z/exec';
 
     function fetchBotMessage() {
         return new Promise((resolve) => {
@@ -440,8 +440,12 @@
     function extractBotSummary(botText) {
         if (!botText) return '--';
         const lines = botText.split('\n').map((l) => l.trim()).filter(Boolean);
-        const appWin = lines.filter((l) => /^(App|Win)\s*:/i.test(l));
-        return appWin.length ? appWin.join(' | ') : '--';
+        const parts = [];
+        for (const line of lines) {
+            const m = line.match(/^(?:App|Win)\s*:\s*(\d+)\s*-\s*(\d+)/i);
+            if (m) parts.push(`${m[1]}:${m[2]}`);
+        }
+        return parts.length ? parts.join(' - ') : '--';
     }
 
     async function updateBinancePrices() {
@@ -458,13 +462,9 @@
             row.style.cssText = 'display:flex;align-items:center;gap:9px;';
             row.appendChild(makePriceBox(sellData.price, 'rgba(14,203,129,0.45)', '#0ecb81'));
             row.appendChild(makePriceBox(buyData.price, 'rgba(246,70,93,0.45)', '#f6465d'));
-            row.appendChild(makePriceBox(extractBotSummary(botText), 'rgba(240,185,11,0.55)', '#F0B90B'));
+            row.appendChild(makePriceBox(`${extractBotSummary(botText)} (${now})`, 'rgba(240,185,11,0.55)', '#F0B90B'));
 
-            const timeEl = document.createElement('div');
-            timeEl.style.cssText = 'text-align:center;font-size:11px;color:#fff;margin-top:4px;';
-            timeEl.textContent = now;
-
-            body.replaceChildren(row, timeEl);
+            body.replaceChildren(row);
         } catch (err) {
             const errEl = document.createElement('div');
             errEl.style.cssText = 'color:#f6465d;font-size:12px;padding:6px;';
@@ -520,10 +520,11 @@
 
         const wrap = document.createElement('div');
         wrap.id = 'tt-floating-controls';
-        wrap.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:99999;display:flex;align-items:center;gap:8px;';
+        wrap.style.cssText = 'position:fixed;bottom:72px;right:16px;z-index:99999;display:flex;align-items:center;gap:8px;pointer-events:none;';
 
         wrap.appendChild(createToggleBtn('tt-livelist-toggle-btn', 'Live LIST', LIVE_LIST_STORAGE_KEY, applyLiveListState));
         wrap.appendChild(createToggleBtn('tt-viewer-toggle-btn', 'Người xem', STORAGE_KEY, applyPublicScreenState));
+        Array.from(wrap.children).forEach((btn) => { btn.style.pointerEvents = 'auto'; });
 
         document.body.appendChild(wrap);
     }
