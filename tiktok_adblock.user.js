@@ -320,7 +320,7 @@
         updateFloatingControlsPosition(hide);
     }
 
-    function createToggleBtn(id, label, storageKey, applyFn) {
+    function createToggleBtn(id, label, storageKey, applyFn, reloadOnToggle = false) {
         const isHidden = localStorage.getItem(storageKey) === '1';
         applyFn(isHidden);
 
@@ -347,6 +347,7 @@
             applyFn(nextHide);
             btn.style.background = nextHide ? '#fe2c55' : 'rgba(30,30,30,0.8)';
             btn.style.borderColor = nextHide ? '#fe2c55' : 'rgba(255,255,255,0.25)';
+            if (reloadOnToggle) location.reload();
         });
 
         return btn;
@@ -557,7 +558,7 @@
             wrap.style.cssText = 'position:fixed;top:8px;right:16px;z-index:99999;display:flex;align-items:center;gap:8px;pointer-events:none;transform:scale(0.7);transform-origin:top right;';
 
             wrap.appendChild(createToggleBtn('tt-livelist-toggle-btn', 'Live LIST', LIVE_LIST_STORAGE_KEY, applyLiveListState));
-            wrap.appendChild(createToggleBtn('tt-viewer-toggle-btn', 'Người xem', STORAGE_KEY, applyPublicScreenState));
+            wrap.appendChild(createToggleBtn('tt-viewer-toggle-btn', 'Người xem', STORAGE_KEY, applyPublicScreenState, true));
             Array.from(wrap.children).forEach((btn) => { btn.style.pointerEvents = 'auto'; });
 
             document.body.appendChild(wrap);
