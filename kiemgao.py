@@ -1035,9 +1035,21 @@ class ServerScraper:
                 )
                 data = resp.json()
                 item = data['data'][0]
+                def _fmt_amt(val):
+                    return (
+                        f"{val // 1000:,}".replace(',', '.') + 'K'
+                        if val >= 1000 and val % 1000 == 0
+                        else f"{val:,}".replace(',', '.')
+                    )
+
                 price = int(float(item['adv']['price']))
-                nick = str(item.get('advertiser', {}).get('nickName', '')).strip()
-                prices[trade_type] = (f"{price:,}".replace(',', '.'), nick)
+                min_amt = int(float(item['adv']['minSingleTransAmount']))
+                max_amt = int(float(item['adv']['maxSingleTransAmount']))
+                prices[trade_type] = (
+                    f"{price:,}".replace(',', '.'),
+                    _fmt_amt(min_amt),
+                    _fmt_amt(max_amt),
+                )
             return prices['SELL'], prices['BUY']
         except Exception as e:
             self.log(f"⚠️  Không lấy được giá USDT Binance P2P: {e}")
@@ -1087,10 +1099,12 @@ class ServerScraper:
 
         usdt_prices = self._get_usdt_p2p_price()
         if usdt_prices:
-            (buy_p, buy_nick), (sell_p, sell_nick) = usdt_prices
-            nick_w = max(len(buy_nick), len(sell_nick))
-            lines.append(f"{buy_nick:<{nick_w}} - {buy_p}")
-            lines.append(f"{sell_nick:<{nick_w}} - {sell_p}")
+            (buy_p, buy_min, buy_max), (sell_p, sell_min, sell_max) = usdt_prices
+            price_w = max(len(buy_p), len(sell_p))
+            min_w = max(len(buy_min), len(sell_min))
+            max_w = max(len(buy_max), len(sell_max))
+            lines.append(f"Sell: {buy_p:>{price_w}} ({buy_min:>{min_w}} -> {buy_max:>{max_w}})")
+            lines.append(f"Buy:  {sell_p:>{price_w}} ({sell_min:>{min_w}} -> {sell_max:>{max_w}})")
 
         return "<pre>" + "\n".join(lines) + "</pre>"
 

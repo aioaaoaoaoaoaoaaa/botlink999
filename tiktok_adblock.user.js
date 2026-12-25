@@ -485,11 +485,23 @@
 
             const line1 = document.createElement('div');
             line1.style.cssText = 'font-size:12px;font-weight:700;line-height:1.25;';
-            line1.innerHTML = `<span style="color:#0ecb81">${sellData.price}</span> <span style="color:#94a3b8">-</span> <span style="color:#f6465d">${buyData.price}</span>`;
+            const sellSpan = document.createElement('span');
+            sellSpan.style.color = '#0ecb81';
+            sellSpan.textContent = sellData.price;
+            const sepSpan = document.createElement('span');
+            sepSpan.style.color = '#94a3b8';
+            sepSpan.textContent = ' - ';
+            const buySpan = document.createElement('span');
+            buySpan.style.color = '#f6465d';
+            buySpan.textContent = buyData.price;
+            line1.append(sellSpan, sepSpan, buySpan);
 
             const line2 = document.createElement('div');
             line2.style.cssText = 'font-size:9px;font-weight:700;color:#F0B90B;margin-top:1px;';
-            line2.innerHTML = `${extractBotSummary(botText)} <span style="color:#38bdf8">(${now})</span>`;
+            const timeSpan = document.createElement('span');
+            timeSpan.style.color = '#38bdf8';
+            timeSpan.textContent = `(${now})`;
+            line2.append(`${extractBotSummary(botText)} `, timeSpan);
 
             box.appendChild(line1);
             box.appendChild(line2);
