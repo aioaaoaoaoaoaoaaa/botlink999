@@ -1103,7 +1103,7 @@ class ServerScraper:
             min_w = max(len(buy_min), len(sell_min))
             max_w = max(len(buy_max), len(sell_max))
             lines.append(f"Sell: {buy_p:>{price_w}} ({buy_min:>{min_w}} -> {buy_max:>{max_w}})")
-            lines.append(f"Buy:  {sell_p:>{price_w}} ({sell_min:>{min_w}} -> {sell_max:>{max_w}})")
+            lines.append(f"Buy : {sell_p:>{price_w}} ({sell_min:>{min_w}} -> {sell_max:>{max_w}})")
 
         return "<pre>" + "\n".join(lines) + "</pre>"
 
