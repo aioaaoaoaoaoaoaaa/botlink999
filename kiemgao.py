@@ -1029,12 +1029,15 @@ class ServerScraper:
                         'fiat': 'VND',
                         'tradeType': trade_type,
                         'page': 1,
-                        'rows': 1,
+                        'rows': 20,
                     },
                     timeout=TELEGRAM_API_TIMEOUT,
                 )
                 data = resp.json()
-                item = data['data'][0]
+                items = data['data']
+                best_price = float(items[0]['adv']['price'])
+                same_price = [it for it in items if float(it['adv']['price']) == best_price]
+                item = max(same_price, key=lambda it: float(it['adv']['maxSingleTransAmount']))
                 def _fmt_amt(val):
                     return f"{val / 1_000_000:.3f}".rstrip('0').rstrip('.') + 'M'
 
