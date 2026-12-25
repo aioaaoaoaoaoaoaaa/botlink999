@@ -1036,7 +1036,7 @@ class ServerScraper:
                 data = resp.json()
                 item = data['data'][0]
                 def _fmt_amt(val):
-                    return f"{val / 1_000_000:.1f}".rstrip('0').rstrip('.') + 'M'
+                    return f"{val / 1_000_000:.3f}".rstrip('0').rstrip('.') + 'M'
 
                 price = int(float(item['adv']['price']))
                 min_amt = int(float(item['adv']['minSingleTransAmount']))
