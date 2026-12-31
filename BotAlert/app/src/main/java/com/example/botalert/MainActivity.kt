@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
 
     private val lastMessageState = mutableStateOf("Chưa nhận dữ liệu từ bot...")
     private val updatedAtState = mutableStateOf("")
-    private val topicStatusState = mutableStateOf("Đang kết nối Firebase...")
+    private val topicStatusState = mutableStateOf("Connecting...")
     private val appWinSingleLineState = mutableStateOf(true)
     private val showSettingsDialogState = mutableStateOf(false)
     private val darkModeState = mutableStateOf(false)
