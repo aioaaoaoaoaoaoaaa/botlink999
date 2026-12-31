@@ -8,7 +8,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,6 +24,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -102,6 +102,7 @@ class MainActivity : ComponentActivity() {
 
     private val freqModeState = mutableStateOf(BotMessagingService.FREQ_ALWAYS)
     private val freqSkipCountState = mutableStateOf("3")
+    private val autoDismissSecState = mutableStateOf("0")
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -239,33 +240,16 @@ class MainActivity : ComponentActivity() {
                             freqSkipCountState.value = filtered
                             saveStringPref(BotMessagingService.KEY_FREQ_SKIP_COUNT, filtered)
                         },
+                        autoDismissSec = autoDismissSecState.value,
+                        onAutoDismissSecChange = {
+                            val filtered = it.filter { ch -> ch.isDigit() }
+                            autoDismissSecState.value = filtered
+                            saveStringPref(BotMessagingService.KEY_AUTO_DISMISS_SEC, filtered)
+                        },
                         onToggleDarkMode = {
                             val next = !darkModeState.value
                             darkModeState.value = next
                             saveBoolPref("dark_mode", next)
-                        },
-                        onSaveAlertSettings = {
-                            val prefs = getSharedPreferences(BotMessagingService.PREFS_NAME, Context.MODE_PRIVATE)
-                            prefs.edit()
-                                .putBoolean(BotMessagingService.KEY_NOTIFY_SOUND, notifySoundState.value)
-                                .putBoolean(BotMessagingService.KEY_NOTIFY_VIBRATE, notifyVibrateState.value)
-                                .putString(BotMessagingService.KEY_SOUND_DURATION_SEC, soundDurationSecState.value)
-                                .putString(BotMessagingService.KEY_VIBRATE_DURATION_SEC, vibrateDurationSecState.value)
-                                .putBoolean(BotMessagingService.KEY_ALERT_ONLY_ON_MATCH, alertOnlyOnMatchState.value)
-                                .putBoolean(BotMessagingService.KEY_SELL_ALERT_ENABLED, sellAlertEnabledState.value)
-                                .putString(BotMessagingService.KEY_SELL_ALERT_MODE, sellAlertModeState.value)
-                                .putString(BotMessagingService.KEY_SELL_ALERT_VAL1, sellAlertVal1State.value)
-                                .putString(BotMessagingService.KEY_SELL_ALERT_VAL2, sellAlertVal2State.value)
-                                .putBoolean(BotMessagingService.KEY_BUY_ALERT_ENABLED, buyAlertEnabledState.value)
-                                .putString(BotMessagingService.KEY_BUY_ALERT_MODE, buyAlertModeState.value)
-                                .putString(BotMessagingService.KEY_BUY_ALERT_VAL1, buyAlertVal1State.value)
-                                .putString(BotMessagingService.KEY_BUY_ALERT_VAL2, buyAlertVal2State.value)
-                                .putBoolean(BotMessagingService.KEY_APP_G4S_ALERT_ENABLED, appG4sAlertEnabledState.value)
-                                .putBoolean(BotMessagingService.KEY_APP_SOCIAL_ALERT_ENABLED, appSocialAlertEnabledState.value)
-                                .putBoolean(BotMessagingService.KEY_WIN_G4S_ALERT_ENABLED, winG4sAlertEnabledState.value)
-                                .putBoolean(BotMessagingService.KEY_WIN_SOCIAL_ALERT_ENABLED, winSocialAlertEnabledState.value)
-                                .apply()
-                            Toast.makeText(this, "Đã lưu cài đặt cảnh báo", Toast.LENGTH_SHORT).show()
                         },
                         onOpenSettings = { showSettingsDialogState.value = true },
                         modifier = Modifier.padding(innerPadding)
@@ -398,6 +382,7 @@ class MainActivity : ComponentActivity() {
         freqModeState.value = prefs.getString(BotMessagingService.KEY_FREQ_MODE, BotMessagingService.FREQ_ALWAYS)
             ?: BotMessagingService.FREQ_ALWAYS
         freqSkipCountState.value = prefs.getString(BotMessagingService.KEY_FREQ_SKIP_COUNT, "3") ?: "3"
+        autoDismissSecState.value = prefs.getString(BotMessagingService.KEY_AUTO_DISMISS_SEC, "0") ?: "0"
     }
 }
 
@@ -447,8 +432,9 @@ fun BotAlertScreen(
     onFreqModeChange: (String) -> Unit,
     freqSkipCount: String,
     onFreqSkipCountChange: (String) -> Unit,
+    autoDismissSec: String,
+    onAutoDismissSecChange: (String) -> Unit,
     onToggleDarkMode: () -> Unit,
-    onSaveAlertSettings: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -465,6 +451,7 @@ fun BotAlertScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .imePadding()
             .pointerInput(Unit) {
                 detectTapGestures {
                     focusManager.clearFocus()
@@ -615,37 +602,16 @@ fun BotAlertScreen(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "TRẠNG THÁI CẢNH BÁO",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (alertCardExpanded) Color(0xFF2E7D32) else Color(0xFFC62828),
-                        letterSpacing = 0.8.sp,
-                        modifier = Modifier
-                            .clickable { onToggleAlertCardExpanded() }
-                            .padding(vertical = 4.dp)
-                    )
-                    if (alertCardExpanded) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.clickable { onSaveAlertSettings() }
-                        ) {
-                            Text(
-                                text = "Lưu",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = "TRẠNG THÁI CẢNH BÁO",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (alertCardExpanded) Color(0xFF2E7D32) else Color(0xFFC62828),
+                    letterSpacing = 0.8.sp,
+                    modifier = Modifier
+                        .clickable { onToggleAlertCardExpanded() }
+                        .padding(vertical = 4.dp)
+                )
                 if (alertCardExpanded) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -872,6 +838,32 @@ fun BotAlertScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
+                }
+                HorizontalDivider()
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Tự ẩn thông báo (0 = không)",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        CompactNumberBox(
+                            value = autoDismissSec,
+                            onValueChange = onAutoDismissSecChange
+                        )
+                        Text(
+                            text = "s",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }

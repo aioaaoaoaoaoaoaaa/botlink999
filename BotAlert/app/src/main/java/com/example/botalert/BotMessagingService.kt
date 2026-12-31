@@ -83,12 +83,14 @@ class BotMessagingService : FirebaseMessagingService() {
         val useVibrate = prefs.getBoolean(KEY_NOTIFY_VIBRATE, true)
         val soundSec = prefs.getString(KEY_SOUND_DURATION_SEC, "3")?.toIntOrNull()?.coerceIn(1, 60) ?: 3
         val vibrateSec = prefs.getString(KEY_VIBRATE_DURATION_SEC, "2")?.toIntOrNull()?.coerceIn(1, 30) ?: 2
+        val autoDismissSec = prefs.getString(KEY_AUTO_DISMISS_SEC, "0")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
 
         showNotification(
             title = notifyTitle,
             body = formatMessageForDisplay(rawText, isSingleLine),
             useSound = useSound,
-            useVibrate = useVibrate
+            useVibrate = useVibrate,
+            autoDismissSec = autoDismissSec
         )
         playCustomAlert(
             context = this,
@@ -108,7 +110,8 @@ class BotMessagingService : FirebaseMessagingService() {
         title: String,
         body: String,
         useSound: Boolean,
-        useVibrate: Boolean
+        useVibrate: Boolean,
+        autoDismissSec: Int = 0
     ) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = when {
@@ -176,6 +179,9 @@ class BotMessagingService : FirebaseMessagingService() {
         }
         if (useVibrate) {
             builder.setVibrate(vibrationPattern)
+        }
+        if (autoDismissSec > 0) {
+            builder.setTimeoutAfter(autoDismissSec * 1000L)
         }
 
         manager.notify(NOTIFICATION_ID, builder.build())
@@ -284,6 +290,7 @@ class BotMessagingService : FirebaseMessagingService() {
         const val KEY_FREQ_MODE = "freq_mode"
         const val KEY_FREQ_SKIP_COUNT = "freq_skip_count"
         const val KEY_FREQ_SKIPPED_SO_FAR = "freq_skipped_so_far"
+        const val KEY_AUTO_DISMISS_SEC = "auto_dismiss_sec"
         const val FREQ_ALWAYS = "ALWAYS"
         const val FREQ_CUSTOM = "CUSTOM"
 
