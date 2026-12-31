@@ -468,7 +468,7 @@ fun BotAlertScreen(
             fontFamily = FontFamily.Cursive,
             fontSize = 90.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.18f),
             modifier = Modifier
                 .align(Alignment.Center)
                 .rotate(-18f)
