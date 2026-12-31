@@ -465,9 +465,9 @@ fun BotAlertScreen(
         Text(
             text = "Hoài Nam",
             fontFamily = FontFamily.Cursive,
-            fontSize = 104.sp,
+            fontSize = 90.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.14f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f),
             modifier = Modifier
                 .align(Alignment.Center)
                 .rotate(-18f)
