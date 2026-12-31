@@ -23,6 +23,7 @@ class BotMessagingService : FirebaseMessagingService() {
 
         // Lưu dữ liệu mới nhất để MainActivity hiển thị & dùng cho setting sau này
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val isSingleLine = prefs.getBoolean(KEY_APP_WIN_SINGLE_LINE, false)
         prefs.edit()
             .putString(KEY_LAST_MESSAGE, rawText)
             .putString(KEY_UPDATED_AT, updatedAt)
@@ -42,7 +43,7 @@ class BotMessagingService : FirebaseMessagingService() {
         sendBroadcast(Intent(ACTION_DATA_UPDATED).setPackage(packageName))
 
         // Hiển thị thông báo (sau này bạn sẽ thêm điều kiện đổ chuông ở đây)
-        showNotification(title, rawText)
+        showNotification(title, formatMessageForDisplay(rawText, isSingleLine))
     }
 
     override fun onNewToken(token: String) {
@@ -96,6 +97,29 @@ class BotMessagingService : FirebaseMessagingService() {
 
         const val KEY_LAST_MESSAGE = "last_message"
         const val KEY_UPDATED_AT = "updated_at"
+        const val KEY_APP_WIN_SINGLE_LINE = "app_win_single_line"
+
+        fun formatMessageForDisplay(rawText: String, singleLine: Boolean): String {
+            if (!singleLine || rawText.isBlank()) return rawText
+            val lines = rawText.lines()
+            val appIdx = lines.indexOfFirst { it.trimStart().startsWith("App:", ignoreCase = true) }
+            val winIdx = lines.indexOfFirst { it.trimStart().startsWith("Win:", ignoreCase = true) }
+            if (appIdx == -1 || winIdx == -1 || appIdx == winIdx) return rawText
+
+            val appLine = lines[appIdx].trim()
+            val winLine = lines[winIdx].trim()
+            val combined = "$appLine | $winLine"
+
+            val result = mutableListOf<String>()
+            for (i in lines.indices) {
+                when (i) {
+                    appIdx -> result.add(combined)
+                    winIdx -> Unit // đã gộp vào dòng App
+                    else -> result.add(lines[i])
+                }
+            }
+            return result.joinToString("\n")
+        }
         const val KEY_APP_G4S = "app_g4s"
         const val KEY_APP_SOCIAL = "app_social"
         const val KEY_WIN_G4S = "win_g4s"

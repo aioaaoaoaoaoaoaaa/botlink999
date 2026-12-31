@@ -1143,10 +1143,12 @@ class ServerScraper:
                 .replace('<b>', '').replace('</b>', '')
                 .strip()
             )
+            from datetime import datetime, timedelta, timezone
+            vn_time = datetime.now(timezone(timedelta(hours=7))).strftime('%Y-%m-%d %H:%M:%S')
             data_payload = {
                 'title': 'BotAlert',
                 'message': plain_text,
-                'updated_at': time.strftime('%Y-%m-%d %H:%M:%S'),
+                'updated_at': vn_time,
             }
 
             msg = messaging.Message(

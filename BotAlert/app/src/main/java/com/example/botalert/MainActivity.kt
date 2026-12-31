@@ -12,19 +12,28 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,6 +48,8 @@ class MainActivity : ComponentActivity() {
     private val lastMessageState = mutableStateOf("Chưa nhận dữ liệu từ bot...")
     private val updatedAtState = mutableStateOf("")
     private val topicStatusState = mutableStateOf("Đang kết nối Firebase...")
+    private val appWinSingleLineState = mutableStateOf(false)
+    private val showSettingsDialogState = mutableStateOf(false)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -61,12 +72,31 @@ class MainActivity : ComponentActivity() {
         setContent {
             BotAlertTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    val displayMessage = BotMessagingService.formatMessageForDisplay(
+                        lastMessageState.value,
+                        appWinSingleLineState.value
+                    )
                     BotAlertScreen(
                         statusText = topicStatusState.value,
-                        messageText = lastMessageState.value,
+                        messageText = displayMessage,
                         updatedAt = updatedAtState.value,
+                        onOpenSettings = { showSettingsDialogState.value = true },
                         modifier = Modifier.padding(innerPadding)
                     )
+
+                    if (showSettingsDialogState.value) {
+                        SettingsDialog(
+                            isSingleLine = appWinSingleLineState.value,
+                            onSelectSingleLine = { singleLine ->
+                                appWinSingleLineState.value = singleLine
+                                getSharedPreferences(BotMessagingService.PREFS_NAME, Context.MODE_PRIVATE)
+                                    .edit()
+                                    .putBoolean(BotMessagingService.KEY_APP_WIN_SINGLE_LINE, singleLine)
+                                    .apply()
+                            },
+                            onDismiss = { showSettingsDialogState.value = false }
+                        )
+                    }
                 }
             }
         }
@@ -106,9 +136,9 @@ class MainActivity : ComponentActivity() {
         FirebaseMessaging.getInstance().subscribeToTopic("botalert")
             .addOnCompleteListener { task ->
                 topicStatusState.value = if (task.isSuccessful) {
-                    "Đã kết nối (topic: botalert)"
+                    "CONNECTED"
                 } else {
-                    "Lỗi kết nối Firebase: ${task.exception?.message}"
+                    "DISCONNECTED"
                 }
             }
     }
@@ -140,6 +170,7 @@ class MainActivity : ComponentActivity() {
             lastMessageState.value = savedMsg
         }
         updatedAtState.value = prefs.getString(BotMessagingService.KEY_UPDATED_AT, "") ?: ""
+        appWinSingleLineState.value = prefs.getBoolean(BotMessagingService.KEY_APP_WIN_SINGLE_LINE, false)
     }
 }
 
@@ -148,6 +179,7 @@ fun BotAlertScreen(
     statusText: String,
     messageText: String,
     updatedAt: String,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -156,16 +188,36 @@ fun BotAlertScreen(
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "BotAlert",
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = statusText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primary
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "BotAlert",
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = statusText,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = when (statusText) {
+                        "CONNECTED" -> Color(0xFF2E7D32)
+                        "DISCONNECTED" -> Color(0xFFC62828)
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
+            TextButton(onClick = onOpenSettings) {
+                Text(text = "⚙ Setting", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            }
+        }
         Card(
             modifier = Modifier.fillMaxWidth(),
             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
@@ -194,4 +246,58 @@ fun BotAlertScreen(
             }
         }
     }
+}
+
+@Composable
+fun SettingsDialog(
+    isSingleLine: Boolean,
+    onSelectSingleLine: (Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Cài đặt hiển thị & thông báo") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Cách hiển thị App và Win:",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelectSingleLine(false) }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = !isSingleLine,
+                        onClick = { onSelectSingleLine(false) }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = "2 dòng như hiện tại")
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelectSingleLine(true) }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = isSingleLine,
+                        onClick = { onSelectSingleLine(true) }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = "App và Win cùng dòng")
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "Đóng")
+            }
+        }
+    )
 }
