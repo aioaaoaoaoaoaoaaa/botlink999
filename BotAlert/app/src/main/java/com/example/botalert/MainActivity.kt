@@ -569,6 +569,7 @@ fun BotAlertScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)),
+            border = BorderStroke(1.dp, Color.Black),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
@@ -624,6 +625,7 @@ fun BotAlertScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)),
+            border = BorderStroke(1.dp, Color.Black),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
@@ -659,21 +661,22 @@ fun BotAlertScreen(
                                 .clickable { onToggleSound(!notifySound) }
                                 .padding(vertical = 4.dp)
                         )
-                        if (notifySound) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                CompactNumberBox(
-                                    value = soundDurationSec,
-                                    onValueChange = onSoundDurationChange
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            CompactNumberBox(
+                                value = soundDurationSec,
+                                onValueChange = onSoundDurationChange,
+                                enabled = notifySound
+                            )
+                            Text(
+                                text = "s",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                    alpha = if (notifySound) 1f else 0.4f
                                 )
-                                Text(
-                                    text = "s",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            )
                         }
                     }
                     Row(
@@ -689,21 +692,22 @@ fun BotAlertScreen(
                                 .clickable { onToggleVibrate(!notifyVibrate) }
                                 .padding(vertical = 4.dp)
                         )
-                        if (notifyVibrate) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                CompactNumberBox(
-                                    value = vibrateDurationSec,
-                                    onValueChange = onVibrateDurationChange
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            CompactNumberBox(
+                                value = vibrateDurationSec,
+                                onValueChange = onVibrateDurationChange,
+                                enabled = notifyVibrate
+                            )
+                            Text(
+                                text = "s",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                                    alpha = if (notifyVibrate) 1f else 0.4f
                                 )
-                                Text(
-                                    text = "s",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            )
                         }
                     }
                 }
@@ -806,6 +810,7 @@ fun BotAlertScreen(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)),
+            border = BorderStroke(1.dp, Color.Black),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
@@ -1041,11 +1046,12 @@ private fun CompactTextInput(
 @Composable
 private fun CompactNumberBox(
     value: String,
-    onValueChange: (String) -> Unit
+    onValueChange: (String) -> Unit,
+    enabled: Boolean = true
 ) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (enabled) 1f else 0.4f),
         modifier = Modifier
             .width(56.dp)
             .height(34.dp)
@@ -1057,9 +1063,10 @@ private fun CompactNumberBox(
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
+                enabled = enabled,
                 singleLine = true,
                 textStyle = TextStyle(
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.4f),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center
