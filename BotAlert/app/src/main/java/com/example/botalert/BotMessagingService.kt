@@ -5,8 +5,16 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
+import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -42,8 +50,36 @@ class BotMessagingService : FirebaseMessagingService() {
         // Gửi broadcast để MainActivity cập nhật ngay nếu đang mở
         sendBroadcast(Intent(ACTION_DATA_UPDATED).setPackage(packageName))
 
-        // Hiển thị thông báo (sau này bạn sẽ thêm điều kiện đổ chuông ở đây)
-        showNotification(title, formatMessageForDisplay(rawText, isSingleLine))
+        // Đánh giá điều kiện cảnh báo giá Buy / Sell
+        val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
+        val alertOnlyOnMatch = prefs.getBoolean(KEY_ALERT_ONLY_ON_MATCH, false)
+        if (alertOnlyOnMatch && matchedLabels.isEmpty()) {
+            return
+        }
+
+        val notifyTitle = if (matchedLabels.isNotEmpty()) {
+            "🔔 $title - ĐẠT GIÁ ${matchedLabels.joinToString(" & ")}"
+        } else {
+            title
+        }
+        val useSound = prefs.getBoolean(KEY_NOTIFY_SOUND, true)
+        val useVibrate = prefs.getBoolean(KEY_NOTIFY_VIBRATE, true)
+        val soundSec = prefs.getString(KEY_SOUND_DURATION_SEC, "3")?.toIntOrNull()?.coerceIn(1, 60) ?: 3
+        val vibrateSec = prefs.getString(KEY_VIBRATE_DURATION_SEC, "2")?.toIntOrNull()?.coerceIn(1, 30) ?: 2
+
+        showNotification(
+            title = notifyTitle,
+            body = formatMessageForDisplay(rawText, isSingleLine),
+            useSound = useSound,
+            useVibrate = useVibrate
+        )
+        playCustomAlert(
+            context = this,
+            useSound = useSound,
+            soundSec = soundSec,
+            useVibrate = useVibrate,
+            vibrateSec = vibrateSec
+        )
     }
 
     override fun onNewToken(token: String) {
@@ -51,15 +87,48 @@ class BotMessagingService : FirebaseMessagingService() {
         // Đã subscribe topic "botalert" ở MainActivity nên không cần lưu token riêng
     }
 
-    private fun showNotification(title: String, body: String) {
+    private fun showNotification(
+        title: String,
+        body: String,
+        useSound: Boolean,
+        useVibrate: Boolean
+    ) {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val channelId = when {
+            useSound && useVibrate -> CHANNEL_SOUND_VIBRATE
+            useSound -> CHANNEL_SOUND_ONLY
+            useVibrate -> CHANNEL_VIBRATE_ONLY
+            else -> CHANNEL_SILENT
+        }
+        val channelName = when {
+            useSound && useVibrate -> "BotAlert (Âm thanh & Rung)"
+            useSound -> "BotAlert (Chỉ âm thanh)"
+            useVibrate -> "BotAlert (Chỉ rung)"
+            else -> "BotAlert (Im lặng)"
+        }
+        val defaultSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        val vibrationPattern = longArrayOf(0, 300, 150, 300)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
-                CHANNEL_ID,
-                "BotAlert Notifications",
-                NotificationManager.IMPORTANCE_HIGH
+                channelId,
+                channelName,
+                if (useSound || useVibrate) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_LOW
             ).apply {
                 description = "Nhận dữ liệu từ kiemgao.py"
+                enableVibration(useVibrate)
+                if (useVibrate) {
+                    this.vibrationPattern = vibrationPattern
+                }
+                if (useSound) {
+                    val attrs = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                    setSound(defaultSound, attrs)
+                } else {
+                    setSound(null, null)
+                }
             }
             manager.createNotificationChannel(channel)
         }
@@ -74,30 +143,194 @@ class BotMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val defaultSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setSound(defaultSound)
+            .setPriority(if (useSound || useVibrate) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-            .build()
 
-        manager.notify(NOTIFICATION_ID, notification)
+        if (useSound) {
+            builder.setSound(defaultSound)
+        } else {
+            builder.setSilent(true)
+        }
+        if (useVibrate) {
+            builder.setVibrate(vibrationPattern)
+        }
+
+        manager.notify(NOTIFICATION_ID, builder.build())
     }
 
     companion object {
         const val PREFS_NAME = "botalert_prefs"
         const val ACTION_DATA_UPDATED = "com.example.botalert.DATA_UPDATED"
-        const val CHANNEL_ID = "botalert_channel"
+        const val CHANNEL_SOUND_VIBRATE = "botalert_sound_vibrate"
+        const val CHANNEL_SOUND_ONLY = "botalert_sound_only"
+        const val CHANNEL_VIBRATE_ONLY = "botalert_vibrate_only"
+        const val CHANNEL_SILENT = "botalert_silent"
         const val NOTIFICATION_ID = 1001
 
         const val KEY_LAST_MESSAGE = "last_message"
         const val KEY_UPDATED_AT = "updated_at"
         const val KEY_APP_WIN_SINGLE_LINE = "app_win_single_line"
+
+        const val KEY_NOTIFY_SOUND = "notify_sound"
+        const val KEY_NOTIFY_VIBRATE = "notify_vibrate"
+        const val KEY_SOUND_DURATION_SEC = "sound_duration_sec"
+        const val KEY_VIBRATE_DURATION_SEC = "vibrate_duration_sec"
+        const val KEY_ALERT_ONLY_ON_MATCH = "alert_only_on_match"
+
+        fun playCustomAlert(
+            context: Context,
+            useSound: Boolean,
+            soundSec: Int,
+            useVibrate: Boolean,
+            vibrateSec: Int
+        ) {
+            if (useSound && soundSec > 0) {
+                try {
+                    val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                    val player = MediaPlayer().apply {
+                        setDataSource(context, uri)
+                        setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                        )
+                        isLooping = true
+                        prepare()
+                        start()
+                    }
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        try {
+                            if (player.isPlaying) {
+                                player.stop()
+                            }
+                            player.release()
+                        } catch (_: Exception) { }
+                    }, soundSec * 1000L)
+                } catch (_: Exception) { }
+            }
+
+            if (useVibrate && vibrateSec > 0) {
+                try {
+                    val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                        vm.defaultVibrator
+                    } else {
+                        @Suppress("DEPRECATION")
+                        context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                    }
+                    val pattern = longArrayOf(0, 600, 200)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        vibrator.vibrate(
+                            VibrationEffect.createWaveform(pattern, 0),
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                .build()
+                        )
+                    } else {
+                        @Suppress("DEPRECATION")
+                        vibrator.vibrate(pattern, 0)
+                    }
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        try {
+                            vibrator.cancel()
+                        } catch (_: Exception) { }
+                    }, vibrateSec * 1000L)
+                } catch (_: Exception) { }
+            }
+        }
+
+        const val KEY_SELL_ALERT_ENABLED = "sell_alert_enabled"
+        const val KEY_SELL_ALERT_MODE = "sell_alert_mode"
+        const val KEY_SELL_ALERT_VAL1 = "sell_alert_val1"
+        const val KEY_SELL_ALERT_VAL2 = "sell_alert_val2"
+
+        const val KEY_BUY_ALERT_ENABLED = "buy_alert_enabled"
+        const val KEY_BUY_ALERT_MODE = "buy_alert_mode"
+        const val KEY_BUY_ALERT_VAL1 = "buy_alert_val1"
+        const val KEY_BUY_ALERT_VAL2 = "buy_alert_val2"
+
+        const val MODE_GT = "GT"
+        const val MODE_LT = "LT"
+        const val MODE_BETWEEN = "BETWEEN"
+
+        fun parseNumericPrice(raw: String?): Double? {
+            if (raw.isNullOrBlank()) return null
+            val cleaned = raw.trim().replace(",", "").replace(" ", "")
+            return cleaned.toDoubleOrNull()
+        }
+
+        fun extractPriceFromMessage(rawText: String, label: String): Double? {
+            val regex = Regex("""$label\s*:\s*([\d.,]+)""", RegexOption.IGNORE_CASE)
+            val match = regex.find(rawText) ?: return null
+            return parseNumericPrice(match.groupValues[1])
+        }
+
+        fun matchesRule(
+            price: Double?,
+            enabled: Boolean,
+            mode: String,
+            val1Str: String,
+            val2Str: String
+        ): Boolean {
+            if (!enabled || price == null) return false
+            val v1 = parseNumericPrice(val1Str) ?: return false
+            return when (mode) {
+                MODE_GT -> price > v1
+                MODE_LT -> price < v1
+                MODE_BETWEEN -> {
+                    val v2 = parseNumericPrice(val2Str) ?: return false
+                    val low = minOf(v1, v2)
+                    val high = maxOf(v1, v2)
+                    price in low..high
+                }
+                else -> false
+            }
+        }
+
+        fun evaluatePriceAlerts(
+            rawText: String,
+            data: Map<String, String>,
+            prefs: SharedPreferences
+        ): List<String> {
+            val matched = mutableListOf<String>()
+            val sellPrice = parseNumericPrice(data["sell_price"])
+                ?: extractPriceFromMessage(rawText, "Sell")
+            val buyPrice = parseNumericPrice(data["buy_price"])
+                ?: extractPriceFromMessage(rawText, "Buy")
+
+            if (matchesRule(
+                    sellPrice,
+                    prefs.getBoolean(KEY_SELL_ALERT_ENABLED, false),
+                    prefs.getString(KEY_SELL_ALERT_MODE, MODE_GT) ?: MODE_GT,
+                    prefs.getString(KEY_SELL_ALERT_VAL1, "") ?: "",
+                    prefs.getString(KEY_SELL_ALERT_VAL2, "") ?: ""
+                )
+            ) {
+                matched.add("SELL")
+            }
+
+            if (matchesRule(
+                    buyPrice,
+                    prefs.getBoolean(KEY_BUY_ALERT_ENABLED, false),
+                    prefs.getString(KEY_BUY_ALERT_MODE, MODE_LT) ?: MODE_LT,
+                    prefs.getString(KEY_BUY_ALERT_VAL1, "") ?: "",
+                    prefs.getString(KEY_BUY_ALERT_VAL2, "") ?: ""
+                )
+            ) {
+                matched.add("BUY")
+            }
+            return matched
+        }
 
         fun formatMessageForDisplay(rawText: String, singleLine: Boolean): String {
             if (!singleLine || rawText.isBlank()) return rawText

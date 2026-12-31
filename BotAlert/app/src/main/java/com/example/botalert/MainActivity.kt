@@ -8,34 +8,60 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -50,6 +76,24 @@ class MainActivity : ComponentActivity() {
     private val topicStatusState = mutableStateOf("Đang kết nối Firebase...")
     private val appWinSingleLineState = mutableStateOf(false)
     private val showSettingsDialogState = mutableStateOf(false)
+    private val darkModeState = mutableStateOf(false)
+    private val alertCardExpandedState = mutableStateOf(true)
+
+    private val notifySoundState = mutableStateOf(true)
+    private val notifyVibrateState = mutableStateOf(true)
+    private val soundDurationSecState = mutableStateOf("3")
+    private val vibrateDurationSecState = mutableStateOf("2")
+    private val alertOnlyOnMatchState = mutableStateOf(false)
+
+    private val sellAlertEnabledState = mutableStateOf(false)
+    private val sellAlertModeState = mutableStateOf(BotMessagingService.MODE_GT)
+    private val sellAlertVal1State = mutableStateOf("")
+    private val sellAlertVal2State = mutableStateOf("")
+
+    private val buyAlertEnabledState = mutableStateOf(false)
+    private val buyAlertModeState = mutableStateOf(BotMessagingService.MODE_LT)
+    private val buyAlertVal1State = mutableStateOf("")
+    private val buyAlertVal2State = mutableStateOf("")
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -70,7 +114,7 @@ class MainActivity : ComponentActivity() {
         subscribeToBotTopic()
 
         setContent {
-            BotAlertTheme {
+            BotAlertTheme(darkTheme = darkModeState.value) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     val displayMessage = BotMessagingService.formatMessageForDisplay(
                         lastMessageState.value,
@@ -80,6 +124,104 @@ class MainActivity : ComponentActivity() {
                         statusText = topicStatusState.value,
                         messageText = displayMessage,
                         updatedAt = updatedAtState.value,
+                        isDarkMode = darkModeState.value,
+                        alertCardExpanded = alertCardExpandedState.value,
+                        onToggleAlertCardExpanded = {
+                            val next = !alertCardExpandedState.value
+                            alertCardExpandedState.value = next
+                            saveBoolPref("alert_card_expanded", next)
+                        },
+                        notifySound = notifySoundState.value,
+                        onToggleSound = {
+                            notifySoundState.value = it
+                            saveBoolPref(BotMessagingService.KEY_NOTIFY_SOUND, it)
+                        },
+                        soundDurationSec = soundDurationSecState.value,
+                        onSoundDurationChange = {
+                            val filtered = it.filter { ch -> ch.isDigit() }
+                            soundDurationSecState.value = filtered
+                            saveStringPref(BotMessagingService.KEY_SOUND_DURATION_SEC, filtered)
+                        },
+                        notifyVibrate = notifyVibrateState.value,
+                        onToggleVibrate = {
+                            notifyVibrateState.value = it
+                            saveBoolPref(BotMessagingService.KEY_NOTIFY_VIBRATE, it)
+                        },
+                        vibrateDurationSec = vibrateDurationSecState.value,
+                        onVibrateDurationChange = {
+                            val filtered = it.filter { ch -> ch.isDigit() }
+                            vibrateDurationSecState.value = filtered
+                            saveStringPref(BotMessagingService.KEY_VIBRATE_DURATION_SEC, filtered)
+                        },
+                        alertOnlyOnMatch = alertOnlyOnMatchState.value,
+                        onToggleAlertOnly = {
+                            alertOnlyOnMatchState.value = it
+                            saveBoolPref(BotMessagingService.KEY_ALERT_ONLY_ON_MATCH, it)
+                        },
+                        sellEnabled = sellAlertEnabledState.value,
+                        onToggleSell = {
+                            sellAlertEnabledState.value = it
+                            saveBoolPref(BotMessagingService.KEY_SELL_ALERT_ENABLED, it)
+                        },
+                        sellMode = sellAlertModeState.value,
+                        onSellModeChange = {
+                            sellAlertModeState.value = it
+                            saveStringPref(BotMessagingService.KEY_SELL_ALERT_MODE, it)
+                        },
+                        sellVal1 = sellAlertVal1State.value,
+                        onSellVal1Change = {
+                            sellAlertVal1State.value = it
+                            saveStringPref(BotMessagingService.KEY_SELL_ALERT_VAL1, it)
+                        },
+                        sellVal2 = sellAlertVal2State.value,
+                        onSellVal2Change = {
+                            sellAlertVal2State.value = it
+                            saveStringPref(BotMessagingService.KEY_SELL_ALERT_VAL2, it)
+                        },
+                        buyEnabled = buyAlertEnabledState.value,
+                        onToggleBuy = {
+                            buyAlertEnabledState.value = it
+                            saveBoolPref(BotMessagingService.KEY_BUY_ALERT_ENABLED, it)
+                        },
+                        buyMode = buyAlertModeState.value,
+                        onBuyModeChange = {
+                            buyAlertModeState.value = it
+                            saveStringPref(BotMessagingService.KEY_BUY_ALERT_MODE, it)
+                        },
+                        buyVal1 = buyAlertVal1State.value,
+                        onBuyVal1Change = {
+                            buyAlertVal1State.value = it
+                            saveStringPref(BotMessagingService.KEY_BUY_ALERT_VAL1, it)
+                        },
+                        buyVal2 = buyAlertVal2State.value,
+                        onBuyVal2Change = {
+                            buyAlertVal2State.value = it
+                            saveStringPref(BotMessagingService.KEY_BUY_ALERT_VAL2, it)
+                        },
+                        onToggleDarkMode = {
+                            val next = !darkModeState.value
+                            darkModeState.value = next
+                            saveBoolPref("dark_mode", next)
+                        },
+                        onSaveAlertSettings = {
+                            val prefs = getSharedPreferences(BotMessagingService.PREFS_NAME, Context.MODE_PRIVATE)
+                            prefs.edit()
+                                .putBoolean(BotMessagingService.KEY_NOTIFY_SOUND, notifySoundState.value)
+                                .putBoolean(BotMessagingService.KEY_NOTIFY_VIBRATE, notifyVibrateState.value)
+                                .putString(BotMessagingService.KEY_SOUND_DURATION_SEC, soundDurationSecState.value)
+                                .putString(BotMessagingService.KEY_VIBRATE_DURATION_SEC, vibrateDurationSecState.value)
+                                .putBoolean(BotMessagingService.KEY_ALERT_ONLY_ON_MATCH, alertOnlyOnMatchState.value)
+                                .putBoolean(BotMessagingService.KEY_SELL_ALERT_ENABLED, sellAlertEnabledState.value)
+                                .putString(BotMessagingService.KEY_SELL_ALERT_MODE, sellAlertModeState.value)
+                                .putString(BotMessagingService.KEY_SELL_ALERT_VAL1, sellAlertVal1State.value)
+                                .putString(BotMessagingService.KEY_SELL_ALERT_VAL2, sellAlertVal2State.value)
+                                .putBoolean(BotMessagingService.KEY_BUY_ALERT_ENABLED, buyAlertEnabledState.value)
+                                .putString(BotMessagingService.KEY_BUY_ALERT_MODE, buyAlertModeState.value)
+                                .putString(BotMessagingService.KEY_BUY_ALERT_VAL1, buyAlertVal1State.value)
+                                .putString(BotMessagingService.KEY_BUY_ALERT_VAL2, buyAlertVal2State.value)
+                                .apply()
+                            Toast.makeText(this, "Đã lưu cài đặt cảnh báo", Toast.LENGTH_SHORT).show()
+                        },
                         onOpenSettings = { showSettingsDialogState.value = true },
                         modifier = Modifier.padding(innerPadding)
                     )
@@ -89,10 +231,7 @@ class MainActivity : ComponentActivity() {
                             isSingleLine = appWinSingleLineState.value,
                             onSelectSingleLine = { singleLine ->
                                 appWinSingleLineState.value = singleLine
-                                getSharedPreferences(BotMessagingService.PREFS_NAME, Context.MODE_PRIVATE)
-                                    .edit()
-                                    .putBoolean(BotMessagingService.KEY_APP_WIN_SINGLE_LINE, singleLine)
-                                    .apply()
+                                saveBoolPref(BotMessagingService.KEY_APP_WIN_SINGLE_LINE, singleLine)
                             },
                             onDismiss = { showSettingsDialogState.value = false }
                         )
@@ -163,6 +302,20 @@ class MainActivity : ComponentActivity() {
             }
     }
 
+    private fun saveBoolPref(key: String, value: Boolean) {
+        getSharedPreferences(BotMessagingService.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(key, value)
+            .apply()
+    }
+
+    private fun saveStringPref(key: String, value: String) {
+        getSharedPreferences(BotMessagingService.PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(key, value)
+            .apply()
+    }
+
     private fun loadSavedData() {
         val prefs = getSharedPreferences(BotMessagingService.PREFS_NAME, Context.MODE_PRIVATE)
         val savedMsg = prefs.getString(BotMessagingService.KEY_LAST_MESSAGE, null)
@@ -171,6 +324,26 @@ class MainActivity : ComponentActivity() {
         }
         updatedAtState.value = prefs.getString(BotMessagingService.KEY_UPDATED_AT, "") ?: ""
         appWinSingleLineState.value = prefs.getBoolean(BotMessagingService.KEY_APP_WIN_SINGLE_LINE, false)
+        darkModeState.value = prefs.getBoolean("dark_mode", false)
+        alertCardExpandedState.value = prefs.getBoolean("alert_card_expanded", true)
+
+        notifySoundState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_SOUND, true)
+        notifyVibrateState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_VIBRATE, true)
+        soundDurationSecState.value = prefs.getString(BotMessagingService.KEY_SOUND_DURATION_SEC, "3") ?: "3"
+        vibrateDurationSecState.value = prefs.getString(BotMessagingService.KEY_VIBRATE_DURATION_SEC, "2") ?: "2"
+        alertOnlyOnMatchState.value = prefs.getBoolean(BotMessagingService.KEY_ALERT_ONLY_ON_MATCH, false)
+
+        sellAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_SELL_ALERT_ENABLED, false)
+        sellAlertModeState.value = prefs.getString(BotMessagingService.KEY_SELL_ALERT_MODE, BotMessagingService.MODE_GT)
+            ?: BotMessagingService.MODE_GT
+        sellAlertVal1State.value = prefs.getString(BotMessagingService.KEY_SELL_ALERT_VAL1, "") ?: ""
+        sellAlertVal2State.value = prefs.getString(BotMessagingService.KEY_SELL_ALERT_VAL2, "") ?: ""
+
+        buyAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_BUY_ALERT_ENABLED, false)
+        buyAlertModeState.value = prefs.getString(BotMessagingService.KEY_BUY_ALERT_MODE, BotMessagingService.MODE_LT)
+            ?: BotMessagingService.MODE_LT
+        buyAlertVal1State.value = prefs.getString(BotMessagingService.KEY_BUY_ALERT_VAL1, "") ?: ""
+        buyAlertVal2State.value = prefs.getString(BotMessagingService.KEY_BUY_ALERT_VAL2, "") ?: ""
     }
 }
 
@@ -179,72 +352,352 @@ fun BotAlertScreen(
     statusText: String,
     messageText: String,
     updatedAt: String,
+    isDarkMode: Boolean,
+    alertCardExpanded: Boolean,
+    onToggleAlertCardExpanded: () -> Unit,
+    notifySound: Boolean,
+    onToggleSound: (Boolean) -> Unit,
+    soundDurationSec: String,
+    onSoundDurationChange: (String) -> Unit,
+    notifyVibrate: Boolean,
+    onToggleVibrate: (Boolean) -> Unit,
+    vibrateDurationSec: String,
+    onVibrateDurationChange: (String) -> Unit,
+    alertOnlyOnMatch: Boolean,
+    onToggleAlertOnly: (Boolean) -> Unit,
+    sellEnabled: Boolean,
+    onToggleSell: (Boolean) -> Unit,
+    sellMode: String,
+    onSellModeChange: (String) -> Unit,
+    sellVal1: String,
+    onSellVal1Change: (String) -> Unit,
+    sellVal2: String,
+    onSellVal2Change: (String) -> Unit,
+    buyEnabled: Boolean,
+    onToggleBuy: (Boolean) -> Unit,
+    buyMode: String,
+    onBuyModeChange: (String) -> Unit,
+    buyVal1: String,
+    onBuyVal1Change: (String) -> Unit,
+    buyVal2: String,
+    onBuyVal2Change: (String) -> Unit,
+    onToggleDarkMode: () -> Unit,
+    onSaveAlertSettings: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isConnected = statusText == "CONNECTED"
+    val isDisconnected = statusText == "DISCONNECTED"
+    val statusColor = when {
+        isConnected -> Color(0xFF10B981)
+        isDisconnected -> Color(0xFFEF4444)
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(20.dp),
+            .pointerInput(Unit) {
+                detectTapGestures {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                }
+            }
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Header bar
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "BotAlert",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = when (statusText) {
-                        "CONNECTED" -> Color(0xFF2E7D32)
-                        "DISCONNECTED" -> Color(0xFFC62828)
-                        else -> MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-            }
-            TextButton(onClick = onOpenSettings) {
-                Text(text = "⚙ Setting", fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            }
-        }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "BOT TELEGRAM",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    text = messageText,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 15.sp
-                )
-                if (updatedAt.isNotBlank()) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(
-                        text = "Cập nhật: $updatedAt",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = "BotAlert",
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    Surface(
+                        color = statusColor.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(statusColor)
+                            )
+                            Text(
+                                text = statusText,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = statusColor
+                            )
+                        }
+                    }
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(12.dp),
+                    tonalElevation = 2.dp,
+                    modifier = Modifier.clickable { onToggleDarkMode() }
+                ) {
+                    Text(
+                        text = if (isDarkMode) "☀️" else "🌙",
+                        fontSize = 18.sp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    )
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.clickable { onOpenSettings() }
+                ) {
+                    Text(
+                        text = "⚙ Setting",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
                     )
                 }
             }
         }
+
+        // Main data card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "BOT TELEGRAM",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        letterSpacing = 0.8.sp
+                    )
+                    if (updatedAt.isNotBlank()) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = updatedAt,
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .padding(14.dp)
+                ) {
+                    Text(
+                        text = messageText,
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+
+        // Alert & notification settings card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "TRẠNG THÁI CẢNH BÁO",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (alertCardExpanded) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        letterSpacing = 0.8.sp,
+                        modifier = Modifier
+                            .clickable { onToggleAlertCardExpanded() }
+                            .padding(vertical = 4.dp)
+                    )
+                    if (alertCardExpanded) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.clickable { onSaveAlertSettings() }
+                        ) {
+                            Text(
+                                text = "Lưu",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+                if (alertCardExpanded) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Âm thanh",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (notifySound) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        modifier = Modifier
+                            .clickable { onToggleSound(!notifySound) }
+                            .padding(vertical = 4.dp)
+                    )
+                    if (notifySound) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            CompactNumberBox(
+                                value = soundDurationSec,
+                                onValueChange = onSoundDurationChange
+                            )
+                            Text(
+                                text = "s",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Rung",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (notifyVibrate) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        modifier = Modifier
+                            .clickable { onToggleVibrate(!notifyVibrate) }
+                            .padding(vertical = 4.dp)
+                    )
+                    if (notifyVibrate) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            CompactNumberBox(
+                                value = vibrateDurationSec,
+                                onValueChange = onVibrateDurationChange
+                            )
+                            Text(
+                                text = "s",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+                ColorToggleTextRow("Chỉ báo khi đạt điều kiện giá", alertOnlyOnMatch, onToggleAlertOnly)
+
+                HorizontalDivider()
+
+                PriceAlertSection(
+                    title = "Cảnh báo giá Sell",
+                    enabled = sellEnabled,
+                    onToggle = onToggleSell,
+                    mode = sellMode,
+                    onModeChange = onSellModeChange,
+                    val1 = sellVal1,
+                    onVal1Change = onSellVal1Change,
+                    val2 = sellVal2,
+                    onVal2Change = onSellVal2Change
+                )
+
+                HorizontalDivider()
+
+                PriceAlertSection(
+                    title = "Cảnh báo giá Buy",
+                    enabled = buyEnabled,
+                    onToggle = onToggleBuy,
+                    mode = buyMode,
+                    onModeChange = onBuyModeChange,
+                    val1 = buyVal1,
+                    onVal1Change = onBuyVal1Change,
+                    val2 = buyVal2,
+                    onVal2Change = onBuyVal2Change
+                )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusChip(
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val bg = if (active) Color(0xFF10B981).copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant
+    val fg = if (active) Color(0xFF059669) else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(
+        modifier = modifier,
+        color = bg,
+        shape = RoundedCornerShape(10.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = fg,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+        )
     }
 }
 
@@ -256,41 +709,44 @@ fun SettingsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = "Cài đặt hiển thị & thông báo") },
+        title = { Text(text = "Cài đặt hiển thị") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
-                    text = "Cách hiển thị App và Win:",
+                    text = "Hiển thị App và Win:",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelectSingleLine(false) }
-                        .padding(vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RadioButton(
-                        selected = !isSingleLine,
-                        onClick = { onSelectSingleLine(false) }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "2 dòng như hiện tại")
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelectSingleLine(true) }
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = isSingleLine,
-                        onClick = { onSelectSingleLine(true) }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = "App và Win cùng dòng")
+                    Row(
+                        modifier = Modifier.clickable { onSelectSingleLine(false) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = !isSingleLine,
+                            onClick = { onSelectSingleLine(false) }
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = "2 dòng")
+                    }
+                    Row(
+                        modifier = Modifier.clickable { onSelectSingleLine(true) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = isSingleLine,
+                            onClick = { onSelectSingleLine(true) }
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(text = "1 dòng")
+                    }
                 }
             }
         },
@@ -300,4 +756,186 @@ fun SettingsDialog(
             }
         }
     )
+}
+
+@Composable
+private fun CompactNumberBox(
+    value: String,
+    onValueChange: (String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = Modifier
+            .width(56.dp)
+            .height(34.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 6.dp)
+        ) {
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun ColorToggleTextRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = if (checked) Color(0xFF2E7D32) else Color(0xFFC62828),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 4.dp)
+    )
+}
+
+@Composable
+private fun SwitchRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun PriceAlertSection(
+    title: String,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    mode: String,
+    onModeChange: (String) -> Unit,
+    val1: String,
+    onVal1Change: (String) -> Unit,
+    val2: String,
+    onVal2Change: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (enabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                modifier = Modifier
+                    .clickable { onToggle(!enabled) }
+                    .padding(vertical = 4.dp)
+            )
+            if (enabled) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ModeButton(">", mode == BotMessagingService.MODE_GT) {
+                        onModeChange(BotMessagingService.MODE_GT)
+                    }
+                    ModeButton("<", mode == BotMessagingService.MODE_LT) {
+                        onModeChange(BotMessagingService.MODE_LT)
+                    }
+                    ModeButton("Khoảng", mode == BotMessagingService.MODE_BETWEEN) {
+                        onModeChange(BotMessagingService.MODE_BETWEEN)
+                    }
+                }
+            }
+        }
+        if (enabled) {
+            if (mode == BotMessagingService.MODE_BETWEEN) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = val1,
+                        onValueChange = onVal1Change,
+                        label = { Text("Từ") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = val2,
+                        onValueChange = onVal2Change,
+                        label = { Text("Đến") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            } else {
+                OutlinedTextField(
+                    value = val1,
+                    onValueChange = onVal1Change,
+                    label = { Text(if (mode == BotMessagingService.MODE_GT) "Lớn hơn" else "Nhỏ hơn") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeButton(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    if (selected) {
+        TextButton(
+            onClick = onClick,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = label,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    } else {
+        OutlinedButton(
+            onClick = onClick,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+        ) {
+            Text(
+                text = label,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
 }
