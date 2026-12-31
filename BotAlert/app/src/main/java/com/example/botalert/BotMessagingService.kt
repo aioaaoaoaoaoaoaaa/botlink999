@@ -6,6 +6,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
@@ -68,10 +69,10 @@ class BotMessagingService : FirebaseMessagingService() {
 
         // 2. Sau đó đánh giá TRẠNG THÁI CẢNH BÁO (để làm nổi bật tiêu đề khi khớp điều kiện)
         val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
-        val notifyTitle = if (matchedLabels.isNotEmpty()) {
-            "🔔 $title - ĐẠT ${matchedLabels.joinToString(" & ")}"
+        val notifyTitle: String? = if (matchedLabels.isNotEmpty()) {
+            "🔔 ĐẠT ${matchedLabels.joinToString(" & ")}"
         } else {
-            title
+            null
         }
 
         val useSound = prefs.getBoolean(KEY_NOTIFY_SOUND, true)
@@ -102,7 +103,7 @@ class BotMessagingService : FirebaseMessagingService() {
     }
 
     private fun showNotification(
-        title: String,
+        title: String?,
         body: String,
         useSound: Boolean,
         useVibrate: Boolean,
@@ -158,14 +159,19 @@ class BotMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val largeIcon = BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher)
         val builder = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(title)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setLargeIcon(largeIcon)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(if (useSound || useVibrate) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_LOW)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
+
+        if (!title.isNullOrBlank()) {
+            builder.setContentTitle(title)
+        }
 
         if (useSound) {
             builder.setSound(defaultSound)
