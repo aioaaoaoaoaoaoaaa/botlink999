@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
     private val showSettingsDialogState = mutableStateOf(false)
     private val darkModeState = mutableStateOf(false)
     private val alertCardExpandedState = mutableStateOf(true)
+    private val freqCardExpandedState = mutableStateOf(true)
 
     private val notifySoundState = mutableStateOf(true)
     private val notifyVibrateState = mutableStateOf(true)
@@ -139,6 +140,12 @@ class MainActivity : ComponentActivity() {
                             val next = !alertCardExpandedState.value
                             alertCardExpandedState.value = next
                             saveBoolPref("alert_card_expanded", next)
+                        },
+                        freqCardExpanded = freqCardExpandedState.value,
+                        onToggleFreqCardExpanded = {
+                            val next = !freqCardExpandedState.value
+                            freqCardExpandedState.value = next
+                            saveBoolPref("freq_card_expanded", next)
                         },
                         notifySound = notifySoundState.value,
                         onToggleSound = {
@@ -355,6 +362,7 @@ class MainActivity : ComponentActivity() {
         appWinSingleLineState.value = prefs.getBoolean(BotMessagingService.KEY_APP_WIN_SINGLE_LINE, false)
         darkModeState.value = prefs.getBoolean("dark_mode", false)
         alertCardExpandedState.value = prefs.getBoolean("alert_card_expanded", true)
+        freqCardExpandedState.value = prefs.getBoolean("freq_card_expanded", true)
 
         notifySoundState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_SOUND, true)
         notifyVibrateState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_VIBRATE, true)
@@ -394,6 +402,8 @@ fun BotAlertScreen(
     isDarkMode: Boolean,
     alertCardExpanded: Boolean,
     onToggleAlertCardExpanded: () -> Unit,
+    freqCardExpanded: Boolean,
+    onToggleFreqCardExpanded: () -> Unit,
     notifySound: Boolean,
     onToggleSound: (Boolean) -> Unit,
     soundDurationSec: String,
@@ -718,7 +728,7 @@ fun BotAlertScreen(
                         modifier = Modifier.width(42.dp)
                     )
                     Text(
-                        text = "G4S (≠ 0)",
+                        text = "GG 4 STEPS (≠ 0)",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = if (appG4sAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
@@ -749,7 +759,7 @@ fun BotAlertScreen(
                         modifier = Modifier.width(42.dp)
                     )
                     Text(
-                        text = "G4S (≠ 0)",
+                        text = "GG 4 STEPS (≠ 0)",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = if (winG4sAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
@@ -786,43 +796,37 @@ fun BotAlertScreen(
                     text = "TẦN SUẤT THÔNG BÁO",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    letterSpacing = 0.8.sp
+                    color = if (freqCardExpanded) Color(0xFF2E7D32) else Color(0xFFC62828),
+                    letterSpacing = 0.8.sp,
+                    modifier = Modifier
+                        .clickable { onToggleFreqCardExpanded() }
+                        .padding(vertical = 4.dp)
+                )
+                if (freqCardExpanded) {
+                Text(
+                    text = "Luôn luôn thông báo",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (freqMode == BotMessagingService.FREQ_ALWAYS) Color(0xFF2E7D32) else Color(0xFFC62828),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onFreqModeChange(BotMessagingService.FREQ_ALWAYS) }
+                        .padding(vertical = 4.dp)
                 )
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onFreqModeChange(BotMessagingService.FREQ_ALWAYS) },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RadioButton(
-                        selected = freqMode == BotMessagingService.FREQ_ALWAYS,
-                        onClick = { onFreqModeChange(BotMessagingService.FREQ_ALWAYS) }
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Luôn luôn thông báo",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onFreqModeChange(BotMessagingService.FREQ_CUSTOM) },
+                    modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(
-                            selected = freqMode == BotMessagingService.FREQ_CUSTOM,
-                            onClick = { onFreqModeChange(BotMessagingService.FREQ_CUSTOM) }
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Tùy chỉnh (bỏ qua)",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                    Text(
+                        text = "Tùy chỉnh (bỏ qua)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (freqMode == BotMessagingService.FREQ_CUSTOM) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        modifier = Modifier
+                            .clickable { onFreqModeChange(BotMessagingService.FREQ_CUSTOM) }
+                            .padding(vertical = 4.dp)
+                    )
                     if (freqMode == BotMessagingService.FREQ_CUSTOM) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -865,6 +869,7 @@ fun BotAlertScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
                 }
             }
         }

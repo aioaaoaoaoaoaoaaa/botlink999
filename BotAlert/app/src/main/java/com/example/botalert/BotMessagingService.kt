@@ -60,15 +60,20 @@ class BotMessagingService : FirebaseMessagingService() {
             prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, false)
 
         val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
-        if (!hasAnyRuleEnabled || matchedLabels.isEmpty()) {
-            // Không bật điều kiện nào hoặc không khớp điều kiện -> chỉ cập nhật dữ liệu trong app, không hiện thông báo
+        val freqMode = prefs.getString(KEY_FREQ_MODE, FREQ_ALWAYS) ?: FREQ_ALWAYS
+
+        if (hasAnyRuleEnabled && matchedLabels.isEmpty()) {
+            // Có bật điều kiện nhưng không khớp -> chỉ cập nhật dữ liệu trong app, không hiện thông báo
             return
         }
 
-        val notifyTitle = "🔔 $title - ĐẠT ${matchedLabels.joinToString(" & ")}"
+        val notifyTitle = if (matchedLabels.isNotEmpty()) {
+            "🔔 $title - ĐẠT ${matchedLabels.joinToString(" & ")}"
+        } else {
+            title
+        }
 
         // Kiểm tra tần suất thông báo (Luôn luôn / Tùy chỉnh bỏ qua N tin nhắn)
-        val freqMode = prefs.getString(KEY_FREQ_MODE, FREQ_ALWAYS) ?: FREQ_ALWAYS
         if (freqMode == FREQ_CUSTOM) {
             val skipCount = prefs.getString(KEY_FREQ_SKIP_COUNT, "0")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
             val skippedSoFar = prefs.getInt(KEY_FREQ_SKIPPED_SO_FAR, 0)
@@ -375,7 +380,7 @@ class BotMessagingService : FirebaseMessagingService() {
 
             extractCampaignCounts(rawText, "App")?.let { (g4s, social) ->
                 if (prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, false) && g4s != 0) {
-                    matched.add("APP G4S")
+                    matched.add("APP GG 4 STEPS")
                 }
                 if (prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, false) && social != 0) {
                     matched.add("APP SOCIAL")
@@ -384,7 +389,7 @@ class BotMessagingService : FirebaseMessagingService() {
 
             extractCampaignCounts(rawText, "Win")?.let { (g4s, social) ->
                 if (prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, false) && g4s != 0) {
-                    matched.add("WIN G4S")
+                    matched.add("WIN GG 4 STEPS")
                 }
                 if (prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, false) && social != 0) {
                     matched.add("WIN SOCIAL")
