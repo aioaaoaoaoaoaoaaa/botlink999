@@ -31,7 +31,7 @@ class BotMessagingService : FirebaseMessagingService() {
 
         // Lưu dữ liệu mới nhất để MainActivity hiển thị & dùng cho setting sau này
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val isSingleLine = prefs.getBoolean(KEY_APP_WIN_SINGLE_LINE, false)
+        val isSingleLine = prefs.getBoolean(KEY_APP_WIN_SINGLE_LINE, true)
         prefs.edit()
             .putString(KEY_LAST_MESSAGE, rawText)
             .putString(KEY_UPDATED_AT, updatedAt)
@@ -59,10 +59,10 @@ class BotMessagingService : FirebaseMessagingService() {
         // 2. Kiểm tra các điều kiện cảnh báo (Sell / Buy / APP / WIN)
         val hasAnyRuleEnabled = prefs.getBoolean(KEY_SELL_ALERT_ENABLED, false) ||
             prefs.getBoolean(KEY_BUY_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, false)
+            prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, true) ||
+            prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, true) ||
+            prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, true) ||
+            prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, true)
 
         val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
         if (hasAnyRuleEnabled && matchedLabels.isEmpty()) {
@@ -90,8 +90,8 @@ class BotMessagingService : FirebaseMessagingService() {
         val useSound = prefs.getBoolean(KEY_NOTIFY_SOUND, true)
         val useVibrate = prefs.getBoolean(KEY_NOTIFY_VIBRATE, true)
         val soundSec = prefs.getString(KEY_SOUND_DURATION_SEC, "3")?.toIntOrNull()?.coerceIn(1, 60) ?: 3
-        val vibrateSec = prefs.getString(KEY_VIBRATE_DURATION_SEC, "2")?.toIntOrNull()?.coerceIn(1, 30) ?: 2
-        val autoDismissSec = prefs.getString(KEY_AUTO_DISMISS_SEC, "0")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+        val vibrateSec = prefs.getString(KEY_VIBRATE_DURATION_SEC, "3")?.toIntOrNull()?.coerceIn(1, 30) ?: 3
+        val autoDismissSec = prefs.getString(KEY_AUTO_DISMISS_SEC, "5")?.toIntOrNull()?.coerceAtLeast(0) ?: 5
 
         showNotification(
             title = notifyTitle,
@@ -312,7 +312,7 @@ class BotMessagingService : FirebaseMessagingService() {
 
         fun parseNumericPrice(raw: String?): Double? {
             if (raw.isNullOrBlank()) return null
-            val cleaned = raw.trim().replace(",", "").replace(" ", "")
+            val cleaned = raw.trim().replace(",", "").replace(".", "").replace(" ", "")
             return cleaned.toDoubleOrNull()
         }
 
@@ -386,19 +386,19 @@ class BotMessagingService : FirebaseMessagingService() {
             }
 
             extractCampaignCounts(rawText, "App")?.let { (g4s, social) ->
-                if (prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, false) && g4s != 0) {
+                if (prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, true) && g4s != 0) {
                     matched.add("APP GG 4 STEPS")
                 }
-                if (prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, false) && social != 0) {
+                if (prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, true) && social != 0) {
                     matched.add("APP SOCIAL")
                 }
             }
 
             extractCampaignCounts(rawText, "Win")?.let { (g4s, social) ->
-                if (prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, false) && g4s != 0) {
+                if (prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, true) && g4s != 0) {
                     matched.add("WIN GG 4 STEPS")
                 }
-                if (prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, false) && social != 0) {
+                if (prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, true) && social != 0) {
                     matched.add("WIN SOCIAL")
                 }
             }

@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
     private val lastMessageState = mutableStateOf("Chưa nhận dữ liệu từ bot...")
     private val updatedAtState = mutableStateOf("")
     private val topicStatusState = mutableStateOf("Đang kết nối Firebase...")
-    private val appWinSingleLineState = mutableStateOf(false)
+    private val appWinSingleLineState = mutableStateOf(true)
     private val showSettingsDialogState = mutableStateOf(false)
     private val darkModeState = mutableStateOf(false)
     private val alertCardExpandedState = mutableStateOf(true)
@@ -84,7 +84,7 @@ class MainActivity : ComponentActivity() {
     private val notifySoundState = mutableStateOf(true)
     private val notifyVibrateState = mutableStateOf(true)
     private val soundDurationSecState = mutableStateOf("3")
-    private val vibrateDurationSecState = mutableStateOf("2")
+    private val vibrateDurationSecState = mutableStateOf("3")
 
     private val sellAlertEnabledState = mutableStateOf(false)
     private val sellAlertModeState = mutableStateOf(BotMessagingService.MODE_GT)
@@ -96,14 +96,14 @@ class MainActivity : ComponentActivity() {
     private val buyAlertVal1State = mutableStateOf("")
     private val buyAlertVal2State = mutableStateOf("")
 
-    private val appG4sAlertEnabledState = mutableStateOf(false)
-    private val appSocialAlertEnabledState = mutableStateOf(false)
-    private val winG4sAlertEnabledState = mutableStateOf(false)
-    private val winSocialAlertEnabledState = mutableStateOf(false)
+    private val appG4sAlertEnabledState = mutableStateOf(true)
+    private val appSocialAlertEnabledState = mutableStateOf(true)
+    private val winG4sAlertEnabledState = mutableStateOf(true)
+    private val winSocialAlertEnabledState = mutableStateOf(true)
 
     private val freqModeState = mutableStateOf(BotMessagingService.FREQ_ALWAYS)
     private val freqSkipCountState = mutableStateOf("3")
-    private val autoDismissSecState = mutableStateOf("0")
+    private val autoDismissSecState = mutableStateOf("5")
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -354,7 +354,7 @@ class MainActivity : ComponentActivity() {
             lastMessageState.value = savedMsg
         }
         updatedAtState.value = prefs.getString(BotMessagingService.KEY_UPDATED_AT, "") ?: ""
-        appWinSingleLineState.value = prefs.getBoolean(BotMessagingService.KEY_APP_WIN_SINGLE_LINE, false)
+        appWinSingleLineState.value = prefs.getBoolean(BotMessagingService.KEY_APP_WIN_SINGLE_LINE, true)
         darkModeState.value = prefs.getBoolean("dark_mode", false)
         alertCardExpandedState.value = prefs.getBoolean("alert_card_expanded", true)
         freqCardExpandedState.value = prefs.getBoolean("freq_card_expanded", true)
@@ -362,7 +362,7 @@ class MainActivity : ComponentActivity() {
         notifySoundState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_SOUND, true)
         notifyVibrateState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_VIBRATE, true)
         soundDurationSecState.value = prefs.getString(BotMessagingService.KEY_SOUND_DURATION_SEC, "3") ?: "3"
-        vibrateDurationSecState.value = prefs.getString(BotMessagingService.KEY_VIBRATE_DURATION_SEC, "2") ?: "2"
+        vibrateDurationSecState.value = prefs.getString(BotMessagingService.KEY_VIBRATE_DURATION_SEC, "3") ?: "3"
 
         sellAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_SELL_ALERT_ENABLED, false)
         sellAlertModeState.value = prefs.getString(BotMessagingService.KEY_SELL_ALERT_MODE, BotMessagingService.MODE_GT)
@@ -376,15 +376,15 @@ class MainActivity : ComponentActivity() {
         buyAlertVal1State.value = prefs.getString(BotMessagingService.KEY_BUY_ALERT_VAL1, "") ?: ""
         buyAlertVal2State.value = prefs.getString(BotMessagingService.KEY_BUY_ALERT_VAL2, "") ?: ""
 
-        appG4sAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_APP_G4S_ALERT_ENABLED, false)
-        appSocialAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_APP_SOCIAL_ALERT_ENABLED, false)
-        winG4sAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_WIN_G4S_ALERT_ENABLED, false)
-        winSocialAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_WIN_SOCIAL_ALERT_ENABLED, false)
+        appG4sAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_APP_G4S_ALERT_ENABLED, true)
+        appSocialAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_APP_SOCIAL_ALERT_ENABLED, true)
+        winG4sAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_WIN_G4S_ALERT_ENABLED, true)
+        winSocialAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_WIN_SOCIAL_ALERT_ENABLED, true)
 
         freqModeState.value = prefs.getString(BotMessagingService.KEY_FREQ_MODE, BotMessagingService.FREQ_ALWAYS)
             ?: BotMessagingService.FREQ_ALWAYS
         freqSkipCountState.value = prefs.getString(BotMessagingService.KEY_FREQ_SKIP_COUNT, "3") ?: "3"
-        autoDismissSecState.value = prefs.getString(BotMessagingService.KEY_AUTO_DISMISS_SEC, "0") ?: "0"
+        autoDismissSecState.value = prefs.getString(BotMessagingService.KEY_AUTO_DISMISS_SEC, "5") ?: "5"
     }
 }
 
