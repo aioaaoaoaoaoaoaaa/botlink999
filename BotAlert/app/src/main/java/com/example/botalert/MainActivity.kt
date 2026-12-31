@@ -85,7 +85,6 @@ class MainActivity : ComponentActivity() {
     private val notifyVibrateState = mutableStateOf(true)
     private val soundDurationSecState = mutableStateOf("3")
     private val vibrateDurationSecState = mutableStateOf("2")
-    private val alertOnlyOnMatchState = mutableStateOf(false)
 
     private val sellAlertEnabledState = mutableStateOf(false)
     private val sellAlertModeState = mutableStateOf(BotMessagingService.MODE_GT)
@@ -169,11 +168,6 @@ class MainActivity : ComponentActivity() {
                             val filtered = it.filter { ch -> ch.isDigit() }
                             vibrateDurationSecState.value = filtered
                             saveStringPref(BotMessagingService.KEY_VIBRATE_DURATION_SEC, filtered)
-                        },
-                        alertOnlyOnMatch = alertOnlyOnMatchState.value,
-                        onToggleAlertOnly = {
-                            alertOnlyOnMatchState.value = it
-                            saveBoolPref(BotMessagingService.KEY_ALERT_ONLY_ON_MATCH, it)
                         },
                         sellEnabled = sellAlertEnabledState.value,
                         onToggleSell = {
@@ -369,7 +363,6 @@ class MainActivity : ComponentActivity() {
         notifyVibrateState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_VIBRATE, true)
         soundDurationSecState.value = prefs.getString(BotMessagingService.KEY_SOUND_DURATION_SEC, "3") ?: "3"
         vibrateDurationSecState.value = prefs.getString(BotMessagingService.KEY_VIBRATE_DURATION_SEC, "2") ?: "2"
-        alertOnlyOnMatchState.value = prefs.getBoolean(BotMessagingService.KEY_ALERT_ONLY_ON_MATCH, false)
 
         sellAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_SELL_ALERT_ENABLED, false)
         sellAlertModeState.value = prefs.getString(BotMessagingService.KEY_SELL_ALERT_MODE, BotMessagingService.MODE_GT)
@@ -413,8 +406,6 @@ fun BotAlertScreen(
     onToggleVibrate: (Boolean) -> Unit,
     vibrateDurationSec: String,
     onVibrateDurationChange: (String) -> Unit,
-    alertOnlyOnMatch: Boolean,
-    onToggleAlertOnly: (Boolean) -> Unit,
     sellEnabled: Boolean,
     onToggleSell: (Boolean) -> Unit,
     sellMode: String,
@@ -712,8 +703,6 @@ fun BotAlertScreen(
                     }
                 }
                 HorizontalDivider()
-
-                ColorToggleTextRow("Chỉ báo khi đạt điều kiện giá", alertOnlyOnMatch, onToggleAlertOnly)
 
                 PriceAlertSection(
                     title = "Cảnh báo giá Sell",
