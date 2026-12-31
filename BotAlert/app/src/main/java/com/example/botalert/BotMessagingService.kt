@@ -50,18 +50,35 @@ class BotMessagingService : FirebaseMessagingService() {
         // Gửi broadcast để MainActivity cập nhật ngay nếu đang mở
         sendBroadcast(Intent(ACTION_DATA_UPDATED).setPackage(packageName))
 
-        // Đánh giá điều kiện cảnh báo giá Buy / Sell
+        // Đánh giá điều kiện cảnh báo giá Buy / Sell & campaign APP / WIN
+        val hasAnyRuleEnabled = prefs.getBoolean(KEY_ALERT_ONLY_ON_MATCH, false) ||
+            prefs.getBoolean(KEY_SELL_ALERT_ENABLED, false) ||
+            prefs.getBoolean(KEY_BUY_ALERT_ENABLED, false) ||
+            prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, false) ||
+            prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, false) ||
+            prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, false) ||
+            prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, false)
+
         val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
-        val alertOnlyOnMatch = prefs.getBoolean(KEY_ALERT_ONLY_ON_MATCH, false)
-        if (alertOnlyOnMatch && matchedLabels.isEmpty()) {
+        if (!hasAnyRuleEnabled || matchedLabels.isEmpty()) {
+            // Không bật điều kiện nào hoặc không khớp điều kiện -> chỉ cập nhật dữ liệu trong app, không hiện thông báo
             return
         }
 
-        val notifyTitle = if (matchedLabels.isNotEmpty()) {
-            "🔔 $title - ĐẠT GIÁ ${matchedLabels.joinToString(" & ")}"
-        } else {
-            title
+        val notifyTitle = "🔔 $title - ĐẠT ${matchedLabels.joinToString(" & ")}"
+
+        // Kiểm tra tần suất thông báo (Luôn luôn / Tùy chỉnh bỏ qua N tin nhắn)
+        val freqMode = prefs.getString(KEY_FREQ_MODE, FREQ_ALWAYS) ?: FREQ_ALWAYS
+        if (freqMode == FREQ_CUSTOM) {
+            val skipCount = prefs.getString(KEY_FREQ_SKIP_COUNT, "0")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+            val skippedSoFar = prefs.getInt(KEY_FREQ_SKIPPED_SO_FAR, 0)
+            if (skipCount > 0 && skippedSoFar < skipCount) {
+                prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, skippedSoFar + 1).apply()
+                return
+            }
+            prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, 0).apply()
         }
+
         val useSound = prefs.getBoolean(KEY_NOTIFY_SOUND, true)
         val useVibrate = prefs.getBoolean(KEY_NOTIFY_VIBRATE, true)
         val soundSec = prefs.getString(KEY_SOUND_DURATION_SEC, "3")?.toIntOrNull()?.coerceIn(1, 60) ?: 3
@@ -263,6 +280,12 @@ class BotMessagingService : FirebaseMessagingService() {
         const val KEY_APP_SOCIAL_ALERT_ENABLED = "app_social_alert_enabled"
         const val KEY_WIN_G4S_ALERT_ENABLED = "win_g4s_alert_enabled"
         const val KEY_WIN_SOCIAL_ALERT_ENABLED = "win_social_alert_enabled"
+
+        const val KEY_FREQ_MODE = "freq_mode"
+        const val KEY_FREQ_SKIP_COUNT = "freq_skip_count"
+        const val KEY_FREQ_SKIPPED_SO_FAR = "freq_skipped_so_far"
+        const val FREQ_ALWAYS = "ALWAYS"
+        const val FREQ_CUSTOM = "CUSTOM"
 
         const val MODE_GT = "GT"
         const val MODE_LT = "LT"

@@ -100,6 +100,9 @@ class MainActivity : ComponentActivity() {
     private val winG4sAlertEnabledState = mutableStateOf(false)
     private val winSocialAlertEnabledState = mutableStateOf(false)
 
+    private val freqModeState = mutableStateOf(BotMessagingService.FREQ_ALWAYS)
+    private val freqSkipCountState = mutableStateOf("3")
+
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { /* Kết quả cấp quyền thông báo */ }
@@ -222,6 +225,19 @@ class MainActivity : ComponentActivity() {
                         onToggleWinSocial = {
                             winSocialAlertEnabledState.value = it
                             saveBoolPref(BotMessagingService.KEY_WIN_SOCIAL_ALERT_ENABLED, it)
+                        },
+                        freqMode = freqModeState.value,
+                        onFreqModeChange = {
+                            freqModeState.value = it
+                            saveStringPref(BotMessagingService.KEY_FREQ_MODE, it)
+                            getSharedPreferences(BotMessagingService.PREFS_NAME, Context.MODE_PRIVATE)
+                                .edit().putInt(BotMessagingService.KEY_FREQ_SKIPPED_SO_FAR, 0).apply()
+                        },
+                        freqSkipCount = freqSkipCountState.value,
+                        onFreqSkipCountChange = {
+                            val filtered = it.filter { ch -> ch.isDigit() }
+                            freqSkipCountState.value = filtered
+                            saveStringPref(BotMessagingService.KEY_FREQ_SKIP_COUNT, filtered)
                         },
                         onToggleDarkMode = {
                             val next = !darkModeState.value
@@ -378,6 +394,10 @@ class MainActivity : ComponentActivity() {
         appSocialAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_APP_SOCIAL_ALERT_ENABLED, false)
         winG4sAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_WIN_G4S_ALERT_ENABLED, false)
         winSocialAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_WIN_SOCIAL_ALERT_ENABLED, false)
+
+        freqModeState.value = prefs.getString(BotMessagingService.KEY_FREQ_MODE, BotMessagingService.FREQ_ALWAYS)
+            ?: BotMessagingService.FREQ_ALWAYS
+        freqSkipCountState.value = prefs.getString(BotMessagingService.KEY_FREQ_SKIP_COUNT, "3") ?: "3"
     }
 }
 
@@ -423,6 +443,10 @@ fun BotAlertScreen(
     onToggleWinG4s: (Boolean) -> Unit,
     winSocialAlertEnabled: Boolean,
     onToggleWinSocial: (Boolean) -> Unit,
+    freqMode: String,
+    onFreqModeChange: (String) -> Unit,
+    freqSkipCount: String,
+    onFreqSkipCountChange: (String) -> Unit,
     onToggleDarkMode: () -> Unit,
     onSaveAlertSettings: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -777,6 +801,78 @@ fun BotAlertScreen(
                             .padding(vertical = 4.dp)
                     )
                 }
+                }
+            }
+        }
+
+        // Notification frequency card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "TẦN SUẤT THÔNG BÁO",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    letterSpacing = 0.8.sp
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onFreqModeChange(BotMessagingService.FREQ_ALWAYS) },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = freqMode == BotMessagingService.FREQ_ALWAYS,
+                        onClick = { onFreqModeChange(BotMessagingService.FREQ_ALWAYS) }
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Luôn luôn thông báo",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onFreqModeChange(BotMessagingService.FREQ_CUSTOM) },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(
+                            selected = freqMode == BotMessagingService.FREQ_CUSTOM,
+                            onClick = { onFreqModeChange(BotMessagingService.FREQ_CUSTOM) }
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Tùy chỉnh (bỏ qua)",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    if (freqMode == BotMessagingService.FREQ_CUSTOM) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            CompactNumberBox(
+                                value = freqSkipCount,
+                                onValueChange = onFreqSkipCountChange
+                            )
+                            Text(
+                                text = "tin",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                 }
             }
         }
