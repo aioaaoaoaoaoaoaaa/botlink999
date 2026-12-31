@@ -474,7 +474,7 @@ fun BotAlertScreen(
         Text(
             text = "Hoài Nam",
             fontFamily = FontFamily.Cursive,
-            fontSize = 52.sp,
+            fontSize = 104.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.14f),
             modifier = Modifier
@@ -570,7 +570,7 @@ fun BotAlertScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
         // Main data card
         Card(
@@ -580,7 +580,7 @@ fun BotAlertScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Row(
@@ -635,7 +635,7 @@ fun BotAlertScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
@@ -815,7 +815,7 @@ fun BotAlertScreen(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
@@ -829,14 +829,23 @@ fun BotAlertScreen(
                         .padding(vertical = 4.dp)
                 )
                 if (freqCardExpanded) {
+                val anyAlertConditionOn = sellEnabled || buyEnabled ||
+                    appG4sAlertEnabled || appSocialAlertEnabled ||
+                    winG4sAlertEnabled || winSocialAlertEnabled
                 Text(
                     text = "Luôn luôn thông báo",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (freqMode == BotMessagingService.FREQ_ALWAYS) Color(0xFF2E7D32) else Color(0xFFC62828),
+                    color = when {
+                        anyAlertConditionOn -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                        freqMode == BotMessagingService.FREQ_ALWAYS -> Color(0xFF2E7D32)
+                        else -> Color(0xFFC62828)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onFreqModeChange(BotMessagingService.FREQ_ALWAYS) }
+                        .clickable(enabled = !anyAlertConditionOn) {
+                            onFreqModeChange(BotMessagingService.FREQ_ALWAYS)
+                        }
                         .padding(vertical = 4.dp)
                 )
                 Text(

@@ -50,12 +50,27 @@ class BotMessagingService : FirebaseMessagingService() {
         // Gửi broadcast để MainActivity cập nhật ngay nếu đang mở
         sendBroadcast(Intent(ACTION_DATA_UPDATED).setPackage(packageName))
 
-        // 1. Kiểm tra TẦN SUẤT THÔNG BÁO trước tiên
+        // 1. Kiểm tra chế độ Không thông báo trước tiên
         val freqMode = prefs.getString(KEY_FREQ_MODE, FREQ_ALWAYS) ?: FREQ_ALWAYS
         if (freqMode == FREQ_NONE) {
-            // Chế độ Không thông báo -> chỉ lưu dữ liệu mới nhất vào app
             return
         }
+
+        // 2. Kiểm tra các điều kiện cảnh báo (Sell / Buy / APP / WIN)
+        val hasAnyRuleEnabled = prefs.getBoolean(KEY_SELL_ALERT_ENABLED, false) ||
+            prefs.getBoolean(KEY_BUY_ALERT_ENABLED, false) ||
+            prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, false) ||
+            prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, false) ||
+            prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, false) ||
+            prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, false)
+
+        val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
+        if (hasAnyRuleEnabled && matchedLabels.isEmpty()) {
+            // Có bật điều kiện nhưng không khớp -> chỉ cập nhật dữ liệu trong app, không hiện thông báo
+            return
+        }
+
+        // 3. Nếu chọn Tùy chỉnh (bỏ qua N tin) -> áp dụng bộ đếm bỏ qua
         if (freqMode == FREQ_CUSTOM) {
             val skipCount = prefs.getString(KEY_FREQ_SKIP_COUNT, "0")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
             val skippedSoFar = prefs.getInt(KEY_FREQ_SKIPPED_SO_FAR, 0)
@@ -66,8 +81,6 @@ class BotMessagingService : FirebaseMessagingService() {
             prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, 0).apply()
         }
 
-        // 2. Sau đó đánh giá TRẠNG THÁI CẢNH BÁO (để làm nổi bật tiêu đề khi khớp điều kiện)
-        val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
         val notifyTitle: String? = if (matchedLabels.isNotEmpty()) {
             "🔔 ĐẠT ${matchedLabels.joinToString(" & ")}"
         } else {
