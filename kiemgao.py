@@ -1156,6 +1156,16 @@ class ServerScraper:
             )
             msg_id = messaging.send(msg)
             self.log(f"✅ Đã gửi FCM tới topic '{self.firebase_topic}' (id: {msg_id})")
+
+            # Lưu bản mới nhất vào Firestore để app mở lên lúc nào cũng thấy
+            try:
+                from firebase_admin import firestore
+                db = firestore.client()
+                db.collection('botalert').document('latest').set(data_payload)
+                self.log("✅ Đã lưu bản mới nhất vào Firestore (botalert/latest)")
+            except Exception as fs_err:  # noqa: BLE001
+                self.log(f"⚠️  Không thể lưu Firestore (có thể chưa bật Firestore): {fs_err}")
+
             return True
         except ImportError:
             self.log("⚠️  Chưa cài firebase-admin (pip install firebase-admin) - bỏ qua gửi FCM")

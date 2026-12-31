@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.botalert.ui.theme.BotAlertTheme
+import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : ComponentActivity() {
@@ -74,6 +75,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         loadSavedData()
+        fetchLatestFromFirestore()
         val filter = IntentFilter(BotMessagingService.ACTION_DATA_UPDATED)
         ContextCompat.registerReceiver(
             this,
@@ -107,6 +109,26 @@ class MainActivity : ComponentActivity() {
                     "Đã kết nối (topic: botalert)"
                 } else {
                     "Lỗi kết nối Firebase: ${task.exception?.message}"
+                }
+            }
+    }
+
+    private fun fetchLatestFromFirestore() {
+        FirebaseFirestore.getInstance()
+            .collection("botalert")
+            .document("latest")
+            .get()
+            .addOnSuccessListener { doc ->
+                val message = doc.getString("message")
+                val updatedAt = doc.getString("updated_at") ?: ""
+                if (!message.isNullOrBlank()) {
+                    val prefs = getSharedPreferences(BotMessagingService.PREFS_NAME, Context.MODE_PRIVATE)
+                    prefs.edit()
+                        .putString(BotMessagingService.KEY_LAST_MESSAGE, message)
+                        .putString(BotMessagingService.KEY_UPDATED_AT, updatedAt)
+                        .apply()
+                    lastMessageState.value = message
+                    updatedAtState.value = updatedAt
                 }
             }
     }
