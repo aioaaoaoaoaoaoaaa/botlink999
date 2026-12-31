@@ -27,7 +27,7 @@ class BotMessagingService : FirebaseMessagingService() {
         val data = message.data
         val rawText = data["message"] ?: message.notification?.body ?: return
         val updatedAt = data["updated_at"] ?: ""
-        val title = data["title"] ?: message.notification?.title ?: "BotAlert"
+        val title = "Link999"
 
         // Lưu dữ liệu mới nhất để MainActivity hiển thị & dùng cho setting sau này
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -50,34 +50,12 @@ class BotMessagingService : FirebaseMessagingService() {
         // Gửi broadcast để MainActivity cập nhật ngay nếu đang mở
         sendBroadcast(Intent(ACTION_DATA_UPDATED).setPackage(packageName))
 
+        // 1. Kiểm tra TẦN SUẤT THÔNG BÁO trước tiên
         val freqMode = prefs.getString(KEY_FREQ_MODE, FREQ_ALWAYS) ?: FREQ_ALWAYS
         if (freqMode == FREQ_NONE) {
             // Chế độ Không thông báo -> chỉ lưu dữ liệu mới nhất vào app
             return
         }
-
-        val hasAnyRuleEnabled = prefs.getBoolean(KEY_ALERT_ONLY_ON_MATCH, false) ||
-            prefs.getBoolean(KEY_SELL_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_BUY_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, false)
-
-        val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
-
-        if (hasAnyRuleEnabled && matchedLabels.isEmpty()) {
-            // Có bật điều kiện nhưng không khớp -> chỉ cập nhật dữ liệu trong app, không hiện thông báo
-            return
-        }
-
-        val notifyTitle = if (matchedLabels.isNotEmpty()) {
-            "🔔 $title - ĐẠT ${matchedLabels.joinToString(" & ")}"
-        } else {
-            title
-        }
-
-        // Kiểm tra tần suất thông báo (Luôn luôn / Tùy chỉnh bỏ qua N tin nhắn)
         if (freqMode == FREQ_CUSTOM) {
             val skipCount = prefs.getString(KEY_FREQ_SKIP_COUNT, "0")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
             val skippedSoFar = prefs.getInt(KEY_FREQ_SKIPPED_SO_FAR, 0)
@@ -86,6 +64,14 @@ class BotMessagingService : FirebaseMessagingService() {
                 return
             }
             prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, 0).apply()
+        }
+
+        // 2. Sau đó đánh giá TRẠNG THÁI CẢNH BÁO (để làm nổi bật tiêu đề khi khớp điều kiện)
+        val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
+        val notifyTitle = if (matchedLabels.isNotEmpty()) {
+            "🔔 $title - ĐẠT ${matchedLabels.joinToString(" & ")}"
+        } else {
+            title
         }
 
         val useSound = prefs.getBoolean(KEY_NOTIFY_SOUND, true)
@@ -130,10 +116,10 @@ class BotMessagingService : FirebaseMessagingService() {
             else -> CHANNEL_SILENT
         }
         val channelName = when {
-            useSound && useVibrate -> "BotAlert (Âm thanh & Rung)"
-            useSound -> "BotAlert (Chỉ âm thanh)"
-            useVibrate -> "BotAlert (Chỉ rung)"
-            else -> "BotAlert (Im lặng)"
+            useSound && useVibrate -> "Link999 (Âm thanh & Rung)"
+            useSound -> "Link999 (Chỉ âm thanh)"
+            useVibrate -> "Link999 (Chỉ rung)"
+            else -> "Link999 (Im lặng)"
         }
         val defaultSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         val vibrationPattern = longArrayOf(0, 300, 150, 300)
