@@ -227,7 +227,7 @@ fun BotAlertScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Dữ liệu mới nhất từ bot",
+                    text = "BOT TELEGRAM",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
