@@ -258,6 +258,14 @@ class ServerScraper:
         self.site1_campaign_info = []
         self.site2_campaign_info = []
 
+        # Firebase FCM config (gửi dữ liệu sang app Android BotAlert)
+        self.firebase_credentials = os.getenv(
+            'FIREBASE_CREDENTIALS',
+            'botalert-bde50-firebase-adminsdk-fbsvc-42c6ce3189.json',
+        )
+        self.firebase_topic = os.getenv('FIREBASE_TOPIC', 'botalert')
+        self._firebase_ready = False
+
         # Lock bảo vệ cleanup/cache (tránh race condition giữa 2 thread site)
         self._cleanup_lock = threading.Lock()
         # Lock bảo vệ ghi file state
@@ -1107,6 +1115,55 @@ class ServerScraper:
 
         return "<pre>" + "\n".join(lines) + "</pre>"
 
+    def send_fcm_update(self, telegram_html_message):
+        """Gửi dữ liệu mới nhất sang app Android BotAlert qua Firebase FCM topic."""
+        if not telegram_html_message:
+            return False
+
+        cred_json_env = os.getenv('FIREBASE_CREDENTIALS_JSON', '').strip()
+        if not cred_json_env and not os.path.exists(self.firebase_credentials):
+            return False
+
+        try:
+            import firebase_admin
+            from firebase_admin import credentials, messaging
+
+            if not self._firebase_ready:
+                if not firebase_admin._apps:
+                    if cred_json_env:
+                        cred = credentials.Certificate(json.loads(cred_json_env))
+                    else:
+                        cred = credentials.Certificate(self.firebase_credentials)
+                    firebase_admin.initialize_app(cred)
+                self._firebase_ready = True
+
+            plain_text = (
+                telegram_html_message
+                .replace('<pre>', '').replace('</pre>', '')
+                .replace('<b>', '').replace('</b>', '')
+                .strip()
+            )
+            data_payload = {
+                'title': 'BotAlert',
+                'message': plain_text,
+                'updated_at': time.strftime('%Y-%m-%d %H:%M:%S'),
+            }
+
+            msg = messaging.Message(
+                data=data_payload,
+                topic=self.firebase_topic,
+                android=messaging.AndroidConfig(priority='high'),
+            )
+            msg_id = messaging.send(msg)
+            self.log(f"✅ Đã gửi FCM tới topic '{self.firebase_topic}' (id: {msg_id})")
+            return True
+        except ImportError:
+            self.log("⚠️  Chưa cài firebase-admin (pip install firebase-admin) - bỏ qua gửi FCM")
+            return False
+        except Exception as e:  # noqa: BLE001
+            self.log(f"❌ Lỗi gửi FCM: {e}")
+            return False
+
     def _countdown(self):
         """Đếm ngược tới lần scrape tiếp theo, có thể ngắt bằng stop event."""
         for remaining in range(self.refresh_interval, 0, -1):
@@ -1176,6 +1233,7 @@ class ServerScraper:
 
                         telegram_message = self._build_telegram_message()
                         self.send_telegram_message(telegram_message)
+                        self.send_fcm_update(telegram_message)
                         last_iteration_success = True
                     else:
                         self.log(f"❌ Cả 2 site fail (mất {elapsed:.1f}s) - dọn cache cho iteration sau")

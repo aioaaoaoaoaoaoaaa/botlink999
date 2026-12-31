@@ -1,3 +1,5 @@
 playwright==1.59.0
 python-dotenv
 requests
+
+firebase-admin

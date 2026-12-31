@@ -32,3 +32,7 @@ test-results/
 *.swp
 .DS_Store
 Thumbs.db
+
+# ===== Firebase secrets =====
+*-firebase-adminsdk-*.json
+BotAlert/app/google-services.json
