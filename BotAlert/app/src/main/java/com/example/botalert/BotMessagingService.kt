@@ -259,6 +259,11 @@ class BotMessagingService : FirebaseMessagingService() {
         const val KEY_BUY_ALERT_VAL1 = "buy_alert_val1"
         const val KEY_BUY_ALERT_VAL2 = "buy_alert_val2"
 
+        const val KEY_APP_G4S_ALERT_ENABLED = "app_g4s_alert_enabled"
+        const val KEY_APP_SOCIAL_ALERT_ENABLED = "app_social_alert_enabled"
+        const val KEY_WIN_G4S_ALERT_ENABLED = "win_g4s_alert_enabled"
+        const val KEY_WIN_SOCIAL_ALERT_ENABLED = "win_social_alert_enabled"
+
         const val MODE_GT = "GT"
         const val MODE_LT = "LT"
         const val MODE_BETWEEN = "BETWEEN"
@@ -297,6 +302,14 @@ class BotMessagingService : FirebaseMessagingService() {
             }
         }
 
+        fun extractCampaignCounts(rawText: String, siteLabel: String): Pair<Int, Int>? {
+            val regex = Regex("""$siteLabel\s*:\s*(\d+)\s*-\s*(\d+)""", RegexOption.IGNORE_CASE)
+            val match = regex.find(rawText) ?: return null
+            val g4s = match.groupValues[1].toIntOrNull() ?: 0
+            val social = match.groupValues[2].toIntOrNull() ?: 0
+            return Pair(g4s, social)
+        }
+
         fun evaluatePriceAlerts(
             rawText: String,
             data: Map<String, String>,
@@ -328,6 +341,24 @@ class BotMessagingService : FirebaseMessagingService() {
                 )
             ) {
                 matched.add("BUY")
+            }
+
+            extractCampaignCounts(rawText, "App")?.let { (g4s, social) ->
+                if (prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, false) && g4s != 0) {
+                    matched.add("APP G4S")
+                }
+                if (prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, false) && social != 0) {
+                    matched.add("APP SOCIAL")
+                }
+            }
+
+            extractCampaignCounts(rawText, "Win")?.let { (g4s, social) ->
+                if (prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, false) && g4s != 0) {
+                    matched.add("WIN G4S")
+                }
+                if (prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, false) && social != 0) {
+                    matched.add("WIN SOCIAL")
+                }
             }
             return matched
         }

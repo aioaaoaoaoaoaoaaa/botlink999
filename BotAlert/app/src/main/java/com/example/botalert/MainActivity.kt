@@ -95,6 +95,11 @@ class MainActivity : ComponentActivity() {
     private val buyAlertVal1State = mutableStateOf("")
     private val buyAlertVal2State = mutableStateOf("")
 
+    private val appG4sAlertEnabledState = mutableStateOf(false)
+    private val appSocialAlertEnabledState = mutableStateOf(false)
+    private val winG4sAlertEnabledState = mutableStateOf(false)
+    private val winSocialAlertEnabledState = mutableStateOf(false)
+
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { /* Kết quả cấp quyền thông báo */ }
@@ -198,6 +203,26 @@ class MainActivity : ComponentActivity() {
                             buyAlertVal2State.value = it
                             saveStringPref(BotMessagingService.KEY_BUY_ALERT_VAL2, it)
                         },
+                        appG4sAlertEnabled = appG4sAlertEnabledState.value,
+                        onToggleAppG4s = {
+                            appG4sAlertEnabledState.value = it
+                            saveBoolPref(BotMessagingService.KEY_APP_G4S_ALERT_ENABLED, it)
+                        },
+                        appSocialAlertEnabled = appSocialAlertEnabledState.value,
+                        onToggleAppSocial = {
+                            appSocialAlertEnabledState.value = it
+                            saveBoolPref(BotMessagingService.KEY_APP_SOCIAL_ALERT_ENABLED, it)
+                        },
+                        winG4sAlertEnabled = winG4sAlertEnabledState.value,
+                        onToggleWinG4s = {
+                            winG4sAlertEnabledState.value = it
+                            saveBoolPref(BotMessagingService.KEY_WIN_G4S_ALERT_ENABLED, it)
+                        },
+                        winSocialAlertEnabled = winSocialAlertEnabledState.value,
+                        onToggleWinSocial = {
+                            winSocialAlertEnabledState.value = it
+                            saveBoolPref(BotMessagingService.KEY_WIN_SOCIAL_ALERT_ENABLED, it)
+                        },
                         onToggleDarkMode = {
                             val next = !darkModeState.value
                             darkModeState.value = next
@@ -219,6 +244,10 @@ class MainActivity : ComponentActivity() {
                                 .putString(BotMessagingService.KEY_BUY_ALERT_MODE, buyAlertModeState.value)
                                 .putString(BotMessagingService.KEY_BUY_ALERT_VAL1, buyAlertVal1State.value)
                                 .putString(BotMessagingService.KEY_BUY_ALERT_VAL2, buyAlertVal2State.value)
+                                .putBoolean(BotMessagingService.KEY_APP_G4S_ALERT_ENABLED, appG4sAlertEnabledState.value)
+                                .putBoolean(BotMessagingService.KEY_APP_SOCIAL_ALERT_ENABLED, appSocialAlertEnabledState.value)
+                                .putBoolean(BotMessagingService.KEY_WIN_G4S_ALERT_ENABLED, winG4sAlertEnabledState.value)
+                                .putBoolean(BotMessagingService.KEY_WIN_SOCIAL_ALERT_ENABLED, winSocialAlertEnabledState.value)
                                 .apply()
                             Toast.makeText(this, "Đã lưu cài đặt cảnh báo", Toast.LENGTH_SHORT).show()
                         },
@@ -344,6 +373,11 @@ class MainActivity : ComponentActivity() {
             ?: BotMessagingService.MODE_LT
         buyAlertVal1State.value = prefs.getString(BotMessagingService.KEY_BUY_ALERT_VAL1, "") ?: ""
         buyAlertVal2State.value = prefs.getString(BotMessagingService.KEY_BUY_ALERT_VAL2, "") ?: ""
+
+        appG4sAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_APP_G4S_ALERT_ENABLED, false)
+        appSocialAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_APP_SOCIAL_ALERT_ENABLED, false)
+        winG4sAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_WIN_G4S_ALERT_ENABLED, false)
+        winSocialAlertEnabledState.value = prefs.getBoolean(BotMessagingService.KEY_WIN_SOCIAL_ALERT_ENABLED, false)
     }
 }
 
@@ -381,6 +415,14 @@ fun BotAlertScreen(
     onBuyVal1Change: (String) -> Unit,
     buyVal2: String,
     onBuyVal2Change: (String) -> Unit,
+    appG4sAlertEnabled: Boolean,
+    onToggleAppG4s: (Boolean) -> Unit,
+    appSocialAlertEnabled: Boolean,
+    onToggleAppSocial: (Boolean) -> Unit,
+    winG4sAlertEnabled: Boolean,
+    onToggleWinG4s: (Boolean) -> Unit,
+    winSocialAlertEnabled: Boolean,
+    onToggleWinSocial: (Boolean) -> Unit,
     onToggleDarkMode: () -> Unit,
     onSaveAlertSettings: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -643,9 +685,9 @@ fun BotAlertScreen(
                         }
                     }
                 }
-                ColorToggleTextRow("Chỉ báo khi đạt điều kiện giá", alertOnlyOnMatch, onToggleAlertOnly)
-
                 HorizontalDivider()
+
+                ColorToggleTextRow("Chỉ báo khi đạt điều kiện giá", alertOnlyOnMatch, onToggleAlertOnly)
 
                 PriceAlertSection(
                     title = "Cảnh báo giá Sell",
@@ -659,8 +701,6 @@ fun BotAlertScreen(
                     onVal2Change = onSellVal2Change
                 )
 
-                HorizontalDivider()
-
                 PriceAlertSection(
                     title = "Cảnh báo giá Buy",
                     enabled = buyEnabled,
@@ -672,6 +712,71 @@ fun BotAlertScreen(
                     val2 = buyVal2,
                     onVal2Change = onBuyVal2Change
                 )
+
+                HorizontalDivider()
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "APP:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(42.dp)
+                    )
+                    Text(
+                        text = "G4S (≠ 0)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (appG4sAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        modifier = Modifier
+                            .clickable { onToggleAppG4s(!appG4sAlertEnabled) }
+                            .padding(vertical = 4.dp)
+                    )
+                    Text(
+                        text = "Social (≠ 0)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (appSocialAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        modifier = Modifier
+                            .clickable { onToggleAppSocial(!appSocialAlertEnabled) }
+                            .padding(vertical = 4.dp)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "WIN:",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(42.dp)
+                    )
+                    Text(
+                        text = "G4S (≠ 0)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (winG4sAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        modifier = Modifier
+                            .clickable { onToggleWinG4s(!winG4sAlertEnabled) }
+                            .padding(vertical = 4.dp)
+                    )
+                    Text(
+                        text = "Social (≠ 0)",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (winSocialAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        modifier = Modifier
+                            .clickable { onToggleWinSocial(!winSocialAlertEnabled) }
+                            .padding(vertical = 4.dp)
+                    )
+                }
                 }
             }
         }
