@@ -813,6 +813,16 @@ fun BotAlertScreen(
                         .clickable { onFreqModeChange(BotMessagingService.FREQ_ALWAYS) }
                         .padding(vertical = 4.dp)
                 )
+                Text(
+                    text = "Không thông báo",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (freqMode == BotMessagingService.FREQ_NONE) Color(0xFF2E7D32) else Color(0xFFC62828),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onFreqModeChange(BotMessagingService.FREQ_NONE) }
+                        .padding(vertical = 4.dp)
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

@@ -50,7 +50,12 @@ class BotMessagingService : FirebaseMessagingService() {
         // Gửi broadcast để MainActivity cập nhật ngay nếu đang mở
         sendBroadcast(Intent(ACTION_DATA_UPDATED).setPackage(packageName))
 
-        // Đánh giá điều kiện cảnh báo giá Buy / Sell & campaign APP / WIN
+        val freqMode = prefs.getString(KEY_FREQ_MODE, FREQ_ALWAYS) ?: FREQ_ALWAYS
+        if (freqMode == FREQ_NONE) {
+            // Chế độ Không thông báo -> chỉ lưu dữ liệu mới nhất vào app
+            return
+        }
+
         val hasAnyRuleEnabled = prefs.getBoolean(KEY_ALERT_ONLY_ON_MATCH, false) ||
             prefs.getBoolean(KEY_SELL_ALERT_ENABLED, false) ||
             prefs.getBoolean(KEY_BUY_ALERT_ENABLED, false) ||
@@ -60,7 +65,6 @@ class BotMessagingService : FirebaseMessagingService() {
             prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, false)
 
         val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
-        val freqMode = prefs.getString(KEY_FREQ_MODE, FREQ_ALWAYS) ?: FREQ_ALWAYS
 
         if (hasAnyRuleEnabled && matchedLabels.isEmpty()) {
             // Có bật điều kiện nhưng không khớp -> chỉ cập nhật dữ liệu trong app, không hiện thông báo
@@ -298,6 +302,7 @@ class BotMessagingService : FirebaseMessagingService() {
         const val KEY_AUTO_DISMISS_SEC = "auto_dismiss_sec"
         const val FREQ_ALWAYS = "ALWAYS"
         const val FREQ_CUSTOM = "CUSTOM"
+        const val FREQ_NONE = "NONE"
 
         const val MODE_GT = "GT"
         const val MODE_LT = "LT"
