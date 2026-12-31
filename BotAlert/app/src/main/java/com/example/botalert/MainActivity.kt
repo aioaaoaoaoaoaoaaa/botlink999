@@ -646,67 +646,71 @@ fun BotAlertScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Âm thanh",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (notifySound) Color(0xFF2E7D32) else Color(0xFFC62828),
-                        modifier = Modifier
-                            .clickable { onToggleSound(!notifySound) }
-                            .padding(vertical = 4.dp)
-                    )
-                    if (notifySound) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            CompactNumberBox(
-                                value = soundDurationSec,
-                                onValueChange = onSoundDurationChange
-                            )
-                            Text(
-                                text = "s",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Âm thanh",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (notifySound) Color(0xFF2E7D32) else Color(0xFFC62828),
+                            modifier = Modifier
+                                .clickable { onToggleSound(!notifySound) }
+                                .padding(vertical = 4.dp)
+                        )
+                        if (notifySound) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                CompactNumberBox(
+                                    value = soundDurationSec,
+                                    onValueChange = onSoundDurationChange
+                                )
+                                Text(
+                                    text = "s",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Rung",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (notifyVibrate) Color(0xFF2E7D32) else Color(0xFFC62828),
-                        modifier = Modifier
-                            .clickable { onToggleVibrate(!notifyVibrate) }
-                            .padding(vertical = 4.dp)
-                    )
-                    if (notifyVibrate) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            CompactNumberBox(
-                                value = vibrateDurationSec,
-                                onValueChange = onVibrateDurationChange
-                            )
-                            Text(
-                                text = "s",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Rung",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (notifyVibrate) Color(0xFF2E7D32) else Color(0xFFC62828),
+                            modifier = Modifier
+                                .clickable { onToggleVibrate(!notifyVibrate) }
+                                .padding(vertical = 4.dp)
+                        )
+                        if (notifyVibrate) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                CompactNumberBox(
+                                    value = vibrateDurationSec,
+                                    onValueChange = onVibrateDurationChange
+                                )
+                                Text(
+                                    text = "s",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
                 HorizontalDivider()
 
                 PriceAlertSection(
-                    title = "Cảnh báo giá Sell",
+                    title = "Cảnh báo giá bán",
                     enabled = sellEnabled,
                     onToggle = onToggleSell,
                     mode = sellMode,
@@ -718,7 +722,7 @@ fun BotAlertScreen(
                 )
 
                 PriceAlertSection(
-                    title = "Cảnh báo giá Buy",
+                    title = "Cảnh báo giá mua",
                     enabled = buyEnabled,
                     onToggle = onToggleBuy,
                     mode = buyMode,
@@ -994,6 +998,47 @@ fun SettingsDialog(
 }
 
 @Composable
+private fun CompactTextInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
+        modifier = modifier.height(38.dp)
+    ) {
+        Box(
+            contentAlignment = Alignment.CenterStart,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        ) {
+            if (value.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
 private fun CompactNumberBox(
     value: String,
     onValueChange: (String) -> Unit
@@ -1111,30 +1156,24 @@ private fun PriceAlertSection(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    OutlinedTextField(
+                    CompactTextInput(
                         value = val1,
                         onValueChange = onVal1Change,
-                        label = { Text("Từ") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        placeholder = "Từ",
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedTextField(
+                    CompactTextInput(
                         value = val2,
                         onValueChange = onVal2Change,
-                        label = { Text("Đến") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        placeholder = "Đến",
                         modifier = Modifier.weight(1f)
                     )
                 }
             } else {
-                OutlinedTextField(
+                CompactTextInput(
                     value = val1,
                     onValueChange = onVal1Change,
-                    label = { Text(if (mode == BotMessagingService.MODE_GT) "Lớn hơn" else "Nhỏ hơn") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    placeholder = if (mode == BotMessagingService.MODE_GT) "Lớn hơn" else "Nhỏ hơn",
                     modifier = Modifier.fillMaxWidth()
                 )
             }
