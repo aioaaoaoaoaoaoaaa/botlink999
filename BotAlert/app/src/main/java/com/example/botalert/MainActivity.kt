@@ -2,6 +2,7 @@ package com.example.botalert
 
 import android.Manifest
 import android.content.BroadcastReceiver
+import java.util.Calendar
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -56,6 +57,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
@@ -85,6 +87,8 @@ class MainActivity : ComponentActivity() {
     private val darkModeState = mutableStateOf(false)
     private val alertCardExpandedState = mutableStateOf(true)
     private val freqCardExpandedState = mutableStateOf(true)
+    private val alarmCardExpandedState = mutableStateOf(true)
+    private val alarmsState = mutableStateOf<List<AlarmItem>>(emptyList())
 
     private val notifySoundState = mutableStateOf(true)
     private val notifyVibrateState = mutableStateOf(true)
@@ -156,6 +160,74 @@ class MainActivity : ComponentActivity() {
                             val next = !freqCardExpandedState.value
                             freqCardExpandedState.value = next
                             saveBoolPref("freq_card_expanded", next)
+                        },
+                        alarmCardExpanded = alarmCardExpandedState.value,
+                        onToggleAlarmCardExpanded = {
+                            val next = !alarmCardExpandedState.value
+                            alarmCardExpandedState.value = next
+                            saveBoolPref("alarm_card_expanded", next)
+                        },
+                        alarms = alarmsState.value,
+                        onAddAlarm = {
+                            val cal = Calendar.getInstance()
+                            cal.add(Calendar.MINUTE, 5)
+                            val newItem = AlarmItem(
+                                id = AlarmReceiver.nextAlarmId(this),
+                                hour = cal.get(Calendar.HOUR_OF_DAY),
+                                minute = cal.get(Calendar.MINUTE),
+                                day = cal.get(Calendar.DAY_OF_MONTH),
+                                month = cal.get(Calendar.MONTH) + 1,
+                                year = cal.get(Calendar.YEAR),
+                                enabled = true
+                            )
+                            val newList = alarmsState.value + newItem
+                            alarmsState.value = newList
+                            AlarmReceiver.saveAlarms(this, newList)
+                            AlarmReceiver.scheduleAlarm(this, newItem)
+                        },
+                        onUpdateAlarm = { updatedItem ->
+                            var finalItem = updatedItem
+                            if (AlarmReceiver.toMillis(finalItem) <= System.currentTimeMillis()) {
+                                val nextCal = Calendar.getInstance().apply {
+                                    set(Calendar.HOUR_OF_DAY, finalItem.hour)
+                                    set(Calendar.MINUTE, finalItem.minute)
+                                    set(Calendar.SECOND, 0)
+                                    set(Calendar.MILLISECOND, 0)
+                                    if (timeInMillis <= System.currentTimeMillis()) {
+                                        add(Calendar.DAY_OF_YEAR, 1)
+                                    }
+                                }
+                                finalItem = finalItem.copy(
+                                    day = nextCal.get(Calendar.DAY_OF_MONTH),
+                                    month = nextCal.get(Calendar.MONTH) + 1,
+                                    year = nextCal.get(Calendar.YEAR)
+                                )
+                            }
+                            val newList = alarmsState.value.map { if (it.id == finalItem.id) finalItem else it }
+                            alarmsState.value = newList
+                            AlarmReceiver.saveAlarms(this, newList)
+                            if (finalItem.enabled) {
+                                AlarmReceiver.scheduleAlarm(this, finalItem)
+                            } else {
+                                AlarmReceiver.cancelAlarm(this, finalItem.id)
+                            }
+                        },
+                        onToggleAlarmItem = { item ->
+                            val updatedItem = item.copy(enabled = !item.enabled)
+                            val newList = alarmsState.value.map { if (it.id == item.id) updatedItem else it }
+                            alarmsState.value = newList
+                            AlarmReceiver.saveAlarms(this, newList)
+                            if (updatedItem.enabled) {
+                                AlarmReceiver.scheduleAlarm(this, updatedItem)
+                            } else {
+                                AlarmReceiver.cancelAlarm(this, updatedItem.id)
+                            }
+                        },
+                        onDeleteAlarm = { item ->
+                            AlarmReceiver.cancelAlarm(this, item.id)
+                            val newList = alarmsState.value.filter { it.id != item.id }
+                            alarmsState.value = newList
+                            AlarmReceiver.saveAlarms(this, newList)
                         },
                         notifySound = notifySoundState.value,
                         onToggleSound = {
@@ -368,6 +440,8 @@ class MainActivity : ComponentActivity() {
         darkModeState.value = prefs.getBoolean("dark_mode", false)
         alertCardExpandedState.value = prefs.getBoolean("alert_card_expanded", true)
         freqCardExpandedState.value = prefs.getBoolean("freq_card_expanded", true)
+        alarmCardExpandedState.value = prefs.getBoolean("alarm_card_expanded", true)
+        alarmsState.value = AlarmReceiver.loadAlarms(this)
 
         notifySoundState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_SOUND, true)
         notifyVibrateState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_VIBRATE, true)
@@ -410,6 +484,13 @@ fun BotAlertScreen(
     onToggleAlertCardExpanded: () -> Unit,
     freqCardExpanded: Boolean,
     onToggleFreqCardExpanded: () -> Unit,
+    alarmCardExpanded: Boolean,
+    onToggleAlarmCardExpanded: () -> Unit,
+    alarms: List<AlarmItem>,
+    onAddAlarm: () -> Unit,
+    onUpdateAlarm: (AlarmItem) -> Unit,
+    onToggleAlarmItem: (AlarmItem) -> Unit,
+    onDeleteAlarm: (AlarmItem) -> Unit,
     notifySound: Boolean,
     onToggleSound: (Boolean) -> Unit,
     soundDurationSec: String,
@@ -992,6 +1073,151 @@ fun BotAlertScreen(
                 }
             }
         }
+
+        // Alarm clock card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)),
+            border = BorderStroke(1.dp, Color.Black),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "BÁO THỨC",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (alarmCardExpanded) {
+                            if (isDarkMode) Color(0xFF22D3EE) else Color(0xFF00ACC1)
+                        } else {
+                            Color(0xFFC62828)
+                        },
+                        letterSpacing = 0.8.sp,
+                        modifier = Modifier
+                            .noRippleClickable { onToggleAlarmCardExpanded() }
+                            .padding(vertical = 4.dp)
+                    )
+                    if (alarmCardExpanded) {
+                        ModeButton(
+                            label = "+ Thêm",
+                            selected = true,
+                            onClick = onAddAlarm
+                        )
+                    }
+                }
+                if (alarmCardExpanded) {
+                    if (alarms.isEmpty()) {
+                        Text(
+                            text = "Chưa có hẹn giờ nào",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        alarms.forEachIndexed { idx, item ->
+                            if (idx > 0) HorizontalDivider()
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    InlineAlarmField(
+                                        initialValue = String.format("%02d", item.hour),
+                                        maxLen = 2,
+                                        widthDp = 32,
+                                        itemId = item.id,
+                                        onValidValue = { v ->
+                                            val h = v.toIntOrNull()?.coerceIn(0, 23) ?: return@InlineAlarmField
+                                            onUpdateAlarm(item.copy(hour = h))
+                                        }
+                                    )
+                                    Text(":", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    InlineAlarmField(
+                                        initialValue = String.format("%02d", item.minute),
+                                        maxLen = 2,
+                                        widthDp = 32,
+                                        itemId = item.id,
+                                        onValidValue = { v ->
+                                            val m = v.toIntOrNull()?.coerceIn(0, 59) ?: return@InlineAlarmField
+                                            onUpdateAlarm(item.copy(minute = m))
+                                        }
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    InlineAlarmField(
+                                        initialValue = String.format("%02d", item.day),
+                                        maxLen = 2,
+                                        widthDp = 32,
+                                        itemId = item.id,
+                                        onValidValue = { v ->
+                                            val d = v.toIntOrNull()?.coerceIn(1, 31) ?: return@InlineAlarmField
+                                            onUpdateAlarm(item.copy(day = d))
+                                        }
+                                    )
+                                    Text("/", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    InlineAlarmField(
+                                        initialValue = String.format("%02d", item.month),
+                                        maxLen = 2,
+                                        widthDp = 32,
+                                        itemId = item.id,
+                                        onValidValue = { v ->
+                                            val mo = v.toIntOrNull()?.coerceIn(1, 12) ?: return@InlineAlarmField
+                                            onUpdateAlarm(item.copy(month = mo))
+                                        }
+                                    )
+                                    Text("/", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    InlineAlarmField(
+                                        initialValue = item.year.toString(),
+                                        maxLen = 4,
+                                        widthDp = 46,
+                                        itemId = item.id,
+                                        onValidValue = { v ->
+                                            if (v.length == 4) {
+                                                val y = v.toIntOrNull()?.coerceIn(2024, 2100) ?: return@InlineAlarmField
+                                                onUpdateAlarm(item.copy(year = y))
+                                            }
+                                        }
+                                    )
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = if (item.enabled) "BẬT" else "TẮT",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (item.enabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                                        modifier = Modifier
+                                            .noRippleClickable { onToggleAlarmItem(item) }
+                                            .padding(vertical = 4.dp)
+                                    )
+                                    Text(
+                                        text = "×",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .noRippleClickable { onDeleteAlarm(item) }
+                                            .padding(horizontal = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         }
     }
     }
@@ -1018,6 +1244,135 @@ private fun StatusChip(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
         )
     }
+}
+
+@Composable
+private fun InlineAlarmField(
+    initialValue: String,
+    maxLen: Int,
+    widthDp: Int,
+    itemId: Int,
+    onValidValue: (String) -> Unit
+) {
+    val textState = remember(itemId, initialValue) { mutableStateOf(initialValue) }
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+        modifier = Modifier
+            .width(widthDp.dp)
+            .height(26.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            BasicTextField(
+                value = textState.value,
+                onValueChange = { raw ->
+                    val filtered = raw.filter { it.isDigit() }.take(maxLen)
+                    textState.value = filtered
+                    if (filtered.isNotEmpty()) {
+                        onValidValue(filtered)
+                    }
+                },
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontFamily = FontFamily.Monospace,
+                    textAlign = TextAlign.Center
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { state ->
+                        if (!state.isFocused) {
+                            if (textState.value.isEmpty() && maxLen == 2) {
+                                textState.value = "00"
+                                onValidValue("00")
+                            } else {
+                                textState.value = initialValue
+                            }
+                        }
+                    }
+            )
+        }
+    }
+}
+
+@Composable
+fun AlarmEditDialog(
+    initial: AlarmItem,
+    onSave: (hour: Int, minute: Int, day: Int, month: Int, year: Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val hourState = remember { mutableStateOf(String.format("%02d", initial.hour)) }
+    val minuteState = remember { mutableStateOf(String.format("%02d", initial.minute)) }
+    val dayState = remember { mutableStateOf(String.format("%02d", initial.day)) }
+    val monthState = remember { mutableStateOf(String.format("%02d", initial.month)) }
+    val yearState = remember { mutableStateOf(initial.year.toString()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = if (initial.id == -1) "Thêm hẹn giờ" else "Chỉnh sửa hẹn giờ") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(text = "Giờ : Phút (24h)", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CompactTextInput(
+                        value = hourState.value,
+                        onValueChange = { hourState.value = it.filter { c -> c.isDigit() }.take(2) },
+                        placeholder = "Giờ",
+                        modifier = Modifier.weight(1f)
+                    )
+                    CompactTextInput(
+                        value = minuteState.value,
+                        onValueChange = { minuteState.value = it.filter { c -> c.isDigit() }.take(2) },
+                        placeholder = "Phút",
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Text(text = "Ngày / Tháng / Năm", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CompactTextInput(
+                        value = dayState.value,
+                        onValueChange = { dayState.value = it.filter { c -> c.isDigit() }.take(2) },
+                        placeholder = "Ngày",
+                        modifier = Modifier.weight(1f)
+                    )
+                    CompactTextInput(
+                        value = monthState.value,
+                        onValueChange = { monthState.value = it.filter { c -> c.isDigit() }.take(2) },
+                        placeholder = "Tháng",
+                        modifier = Modifier.weight(1f)
+                    )
+                    CompactTextInput(
+                        value = yearState.value,
+                        onValueChange = { yearState.value = it.filter { c -> c.isDigit() }.take(4) },
+                        placeholder = "Năm",
+                        modifier = Modifier.weight(1.3f)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val h = (hourState.value.toIntOrNull() ?: initial.hour).coerceIn(0, 23)
+                val m = (minuteState.value.toIntOrNull() ?: initial.minute).coerceIn(0, 59)
+                val d = (dayState.value.toIntOrNull() ?: initial.day).coerceIn(1, 31)
+                val mo = (monthState.value.toIntOrNull() ?: initial.month).coerceIn(1, 12)
+                val y = (yearState.value.toIntOrNull() ?: initial.year).coerceIn(2024, 2100)
+                onSave(h, m, d, mo, y)
+            }) {
+                Text(text = "Lưu", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "Hủy")
+            }
+        }
+    )
 }
 
 @Composable
