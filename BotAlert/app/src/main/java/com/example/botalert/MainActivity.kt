@@ -135,6 +135,11 @@ class MainActivity : ComponentActivity() {
                         statusText = topicStatusState.value,
                         messageText = displayMessage,
                         updatedAt = updatedAtState.value,
+                        isSingleLine = appWinSingleLineState.value,
+                        onSelectSingleLine = { singleLine ->
+                            appWinSingleLineState.value = singleLine
+                            saveBoolPref(BotMessagingService.KEY_APP_WIN_SINGLE_LINE, singleLine)
+                        },
                         isDarkMode = darkModeState.value,
                         alertCardExpanded = alertCardExpandedState.value,
                         onToggleAlertCardExpanded = {
@@ -394,6 +399,8 @@ fun BotAlertScreen(
     statusText: String,
     messageText: String,
     updatedAt: String,
+    isSingleLine: Boolean,
+    onSelectSingleLine: (Boolean) -> Unit,
     isDarkMode: Boolean,
     alertCardExpanded: Boolean,
     onToggleAlertCardExpanded: () -> Unit,
@@ -454,7 +461,6 @@ fun BotAlertScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .imePadding()
             .pointerInput(Unit) {
                 detectTapGestures {
                     focusManager.clearFocus()
@@ -477,6 +483,7 @@ fun BotAlertScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .padding(horizontal = 16.dp)
     ) {
         // Fixed Header bar
@@ -530,6 +537,7 @@ fun BotAlertScreen(
                 Surface(
                     color = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     tonalElevation = 2.dp,
                     modifier = Modifier.clickable { onToggleDarkMode() }
                 ) {
@@ -537,19 +545,6 @@ fun BotAlertScreen(
                         text = if (isDarkMode) "☀️" else "🌙",
                         fontSize = 18.sp,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-                    )
-                }
-                Surface(
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.clickable { onOpenSettings() }
-                ) {
-                    Text(
-                        text = "⚙ Setting",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
                     )
                 }
             }
@@ -581,13 +576,28 @@ fun BotAlertScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "BOT TELEGRAM",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        letterSpacing = 0.8.sp
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "BOT TELEGRAM",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            letterSpacing = 0.8.sp
+                        )
+                        ModeButton(
+                            label = "1",
+                            selected = isSingleLine,
+                            onClick = { onSelectSingleLine(true) }
+                        )
+                        ModeButton(
+                            label = "2",
+                            selected = !isSingleLine,
+                            onClick = { onSelectSingleLine(false) }
+                        )
+                    }
                     if (updatedAt.isNotBlank()) {
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant,
@@ -602,21 +612,13 @@ fun BotAlertScreen(
                         }
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
-                        .padding(14.dp)
-                ) {
-                    Text(
-                        text = messageText,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                Text(
+                    text = messageText,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
         }
 
@@ -1010,10 +1012,10 @@ private fun CompactTextInput(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(6.dp),
         color = Color.Transparent,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
-        modifier = modifier.height(38.dp)
+        modifier = modifier.height(22.dp)
     ) {
         Box(
             contentAlignment = Alignment.CenterStart,
