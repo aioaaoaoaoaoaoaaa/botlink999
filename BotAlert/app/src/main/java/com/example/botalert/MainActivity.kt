@@ -16,6 +16,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,7 +61,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -539,7 +543,7 @@ fun BotAlertScreen(
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     tonalElevation = 2.dp,
-                    modifier = Modifier.clickable { onToggleDarkMode() }
+                    modifier = Modifier.noRippleClickable { onToggleDarkMode() }
                 ) {
                     Text(
                         text = if (isDarkMode) "☀️" else "🌙",
@@ -588,14 +592,9 @@ fun BotAlertScreen(
                             letterSpacing = 0.8.sp
                         )
                         ModeButton(
-                            label = "1",
-                            selected = isSingleLine,
-                            onClick = { onSelectSingleLine(true) }
-                        )
-                        ModeButton(
-                            label = "2",
-                            selected = !isSingleLine,
-                            onClick = { onSelectSingleLine(false) }
+                            label = if (isSingleLine) "1" else "2",
+                            selected = true,
+                            onClick = { onSelectSingleLine(!isSingleLine) }
                         )
                     }
                     if (updatedAt.isNotBlank()) {
@@ -612,8 +611,38 @@ fun BotAlertScreen(
                         }
                     }
                 }
+                val blueLabelColor = MaterialTheme.colorScheme.secondary
+                val redLabelColor = if (isDarkMode) Color(0xFFF87171) else Color(0xFFDC2626)
+                val yellowPriceColor = if (isDarkMode) Color(0xFFFACC15) else Color(0xFFD97706)
+                val coloredMessage = buildAnnotatedString {
+                    append(messageText)
+                    Regex("""\b(Sell|Buy)\s*:""").findAll(messageText).forEach { match ->
+                        addStyle(
+                            style = SpanStyle(color = blueLabelColor, fontWeight = FontWeight.Bold),
+                            start = match.range.first,
+                            end = match.range.last + 1
+                        )
+                    }
+                    Regex("""\b(?:Sell|Buy)\s*:\s*([\d.,]+)""").findAll(messageText).forEach { match ->
+                        val priceGroup = match.groups[1]
+                        if (priceGroup != null) {
+                            addStyle(
+                                style = SpanStyle(color = yellowPriceColor, fontWeight = FontWeight.Bold),
+                                start = priceGroup.range.first,
+                                end = priceGroup.range.last + 1
+                            )
+                        }
+                    }
+                    Regex("""\b(App|Win)\s*:""").findAll(messageText).forEach { match ->
+                        addStyle(
+                            style = SpanStyle(color = redLabelColor, fontWeight = FontWeight.Bold),
+                            start = match.range.first,
+                            end = match.range.last + 1
+                        )
+                    }
+                }
                 Text(
-                    text = messageText,
+                    text = coloredMessage,
                     fontFamily = FontFamily.Monospace,
                     fontSize = 14.sp,
                     lineHeight = 22.sp,
@@ -638,10 +667,14 @@ fun BotAlertScreen(
                     text = "TRẠNG THÁI CẢNH BÁO",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (alertCardExpanded) Color(0xFF2E7D32) else Color(0xFFC62828),
+                    color = if (alertCardExpanded) {
+                        if (isDarkMode) Color(0xFF22D3EE) else Color(0xFF00ACC1)
+                    } else {
+                        Color(0xFFC62828)
+                    },
                     letterSpacing = 0.8.sp,
                     modifier = Modifier
-                        .clickable { onToggleAlertCardExpanded() }
+                        .noRippleClickable { onToggleAlertCardExpanded() }
                         .padding(vertical = 4.dp)
                 )
                 if (alertCardExpanded) {
@@ -660,7 +693,7 @@ fun BotAlertScreen(
                             fontWeight = FontWeight.SemiBold,
                             color = if (notifySound) Color(0xFF2E7D32) else Color(0xFFC62828),
                             modifier = Modifier
-                                .clickable { onToggleSound(!notifySound) }
+                                .noRippleClickable { onToggleSound(!notifySound) }
                                 .padding(vertical = 4.dp)
                         )
                         Row(
@@ -691,7 +724,7 @@ fun BotAlertScreen(
                             fontWeight = FontWeight.SemiBold,
                             color = if (notifyVibrate) Color(0xFF2E7D32) else Color(0xFFC62828),
                             modifier = Modifier
-                                .clickable { onToggleVibrate(!notifyVibrate) }
+                                .noRippleClickable { onToggleVibrate(!notifyVibrate) }
                                 .padding(vertical = 4.dp)
                         )
                         Row(
@@ -750,25 +783,43 @@ fun BotAlertScreen(
                         text = "APP:",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.width(42.dp)
                     )
                     Text(
-                        text = "GG 4 STEPS (≠ 0)",
+                        text = buildAnnotatedString {
+                            append("GG 4 STEPS")
+                            addStyle(
+                                SpanStyle(
+                                    color = if (appG4sAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                0, 10
+                            )
+                            append(" ≠ 0")
+                        },
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (appG4sAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-                            .clickable { onToggleAppG4s(!appG4sAlertEnabled) }
+                            .noRippleClickable { onToggleAppG4s(!appG4sAlertEnabled) }
                             .padding(vertical = 4.dp)
                     )
                     Text(
-                        text = "Social (≠ 0)",
+                        text = buildAnnotatedString {
+                            append("Social")
+                            addStyle(
+                                SpanStyle(
+                                    color = if (appSocialAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                0, 6
+                            )
+                            append(" ≠ 0")
+                        },
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (appSocialAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-                            .clickable { onToggleAppSocial(!appSocialAlertEnabled) }
+                            .noRippleClickable { onToggleAppSocial(!appSocialAlertEnabled) }
                             .padding(vertical = 4.dp)
                     )
                 }
@@ -781,25 +832,43 @@ fun BotAlertScreen(
                         text = "WIN:",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.width(42.dp)
                     )
                     Text(
-                        text = "GG 4 STEPS (≠ 0)",
+                        text = buildAnnotatedString {
+                            append("GG 4 STEPS")
+                            addStyle(
+                                SpanStyle(
+                                    color = if (winG4sAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                0, 10
+                            )
+                            append(" ≠ 0")
+                        },
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (winG4sAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-                            .clickable { onToggleWinG4s(!winG4sAlertEnabled) }
+                            .noRippleClickable { onToggleWinG4s(!winG4sAlertEnabled) }
                             .padding(vertical = 4.dp)
                     )
                     Text(
-                        text = "Social (≠ 0)",
+                        text = buildAnnotatedString {
+                            append("Social")
+                            addStyle(
+                                SpanStyle(
+                                    color = if (winSocialAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                0, 6
+                            )
+                            append(" ≠ 0")
+                        },
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (winSocialAlertEnabled) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
-                            .clickable { onToggleWinSocial(!winSocialAlertEnabled) }
+                            .noRippleClickable { onToggleWinSocial(!winSocialAlertEnabled) }
                             .padding(vertical = 4.dp)
                     )
                 }
@@ -823,10 +892,14 @@ fun BotAlertScreen(
                     text = "TẦN SUẤT THÔNG BÁO",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = if (freqCardExpanded) Color(0xFF2E7D32) else Color(0xFFC62828),
+                    color = if (freqCardExpanded) {
+                        if (isDarkMode) Color(0xFF22D3EE) else Color(0xFF00ACC1)
+                    } else {
+                        Color(0xFFC62828)
+                    },
                     letterSpacing = 0.8.sp,
                     modifier = Modifier
-                        .clickable { onToggleFreqCardExpanded() }
+                        .noRippleClickable { onToggleFreqCardExpanded() }
                         .padding(vertical = 4.dp)
                 )
                 if (freqCardExpanded) {
@@ -844,7 +917,7 @@ fun BotAlertScreen(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(enabled = !anyAlertConditionOn) {
+                        .noRippleClickable(enabled = !anyAlertConditionOn) {
                             onFreqModeChange(BotMessagingService.FREQ_ALWAYS)
                         }
                         .padding(vertical = 4.dp)
@@ -856,7 +929,7 @@ fun BotAlertScreen(
                     color = if (freqMode == BotMessagingService.FREQ_NONE) Color(0xFF2E7D32) else Color(0xFFC62828),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onFreqModeChange(BotMessagingService.FREQ_NONE) }
+                        .noRippleClickable { onFreqModeChange(BotMessagingService.FREQ_NONE) }
                         .padding(vertical = 4.dp)
                 )
                 Row(
@@ -870,7 +943,7 @@ fun BotAlertScreen(
                         fontWeight = FontWeight.SemiBold,
                         color = if (freqMode == BotMessagingService.FREQ_CUSTOM) Color(0xFF2E7D32) else Color(0xFFC62828),
                         modifier = Modifier
-                            .clickable { onFreqModeChange(BotMessagingService.FREQ_CUSTOM) }
+                            .noRippleClickable { onFreqModeChange(BotMessagingService.FREQ_CUSTOM) }
                             .padding(vertical = 4.dp)
                     )
                     if (freqMode == BotMessagingService.FREQ_CUSTOM) {
@@ -972,7 +1045,7 @@ fun SettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        modifier = Modifier.clickable { onSelectSingleLine(false) },
+                        modifier = Modifier.noRippleClickable { onSelectSingleLine(false) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
@@ -983,7 +1056,7 @@ fun SettingsDialog(
                         Text(text = "2 dòng")
                     }
                     Row(
-                        modifier = Modifier.clickable { onSelectSingleLine(true) },
+                        modifier = Modifier.noRippleClickable { onSelectSingleLine(true) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         RadioButton(
@@ -1003,6 +1076,15 @@ fun SettingsDialog(
         }
     )
 }
+
+@Composable
+private fun Modifier.noRippleClickable(enabled: Boolean = true, onClick: () -> Unit): Modifier =
+    this.clickable(
+        enabled = enabled,
+        indication = null,
+        interactionSource = remember { MutableInteractionSource() },
+        onClick = onClick
+    )
 
 @Composable
 private fun CompactTextInput(
@@ -1094,7 +1176,7 @@ private fun ColorToggleTextRow(
         color = if (checked) Color(0xFF2E7D32) else Color(0xFFC62828),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .noRippleClickable { onCheckedChange(!checked) }
             .padding(vertical = 4.dp)
     )
 }
@@ -1139,7 +1221,7 @@ private fun PriceAlertSection(
                 fontWeight = FontWeight.SemiBold,
                 color = if (enabled) Color(0xFF2E7D32) else Color(0xFFC62828),
                 modifier = Modifier
-                    .clickable { onToggle(!enabled) }
+                    .noRippleClickable { onToggle(!enabled) }
                     .padding(vertical = 4.dp)
             )
             if (enabled) {
@@ -1203,7 +1285,7 @@ private fun ModeButton(
         border = if (selected) BorderStroke(1.dp, activeColor) else null,
         modifier = Modifier
             .height(18.dp)
-            .clickable { onClick() }
+            .noRippleClickable { onClick() }
     ) {
         Box(
             contentAlignment = Alignment.Center,
