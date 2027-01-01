@@ -56,7 +56,17 @@ class BotMessagingService : FirebaseMessagingService() {
             return
         }
 
-        // 2. Kiểm tra các điều kiện cảnh báo (Sell / Buy / APP / WIN)
+        // 2. Nếu chọn Bỏ qua x tbao rồi tbao lại -> đếm MỌI tin nhắn từ bot (không cần khớp điều kiện)
+        if (freqMode == FREQ_CUSTOM) {
+            val skipCount = prefs.getString(KEY_FREQ_SKIP_COUNT, "0")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+            val skippedSoFar = prefs.getInt(KEY_FREQ_SKIPPED_SO_FAR, 0)
+            if (skipCount > 0 && skippedSoFar < skipCount) {
+                prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, skippedSoFar + 1).apply()
+                return
+            }
+        }
+
+        // 3. Kiểm tra các điều kiện cảnh báo (Sell / Buy / APP / WIN)
         val hasAnyRuleEnabled = prefs.getBoolean(KEY_SELL_ALERT_ENABLED, false) ||
             prefs.getBoolean(KEY_BUY_ALERT_ENABLED, false) ||
             prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, true) ||
@@ -70,14 +80,8 @@ class BotMessagingService : FirebaseMessagingService() {
             return
         }
 
-        // 3. Nếu chọn Tùy chỉnh (bỏ qua N tin) -> áp dụng bộ đếm bỏ qua
+        // Đã gửi thông báo -> reset bộ đếm bỏ qua
         if (freqMode == FREQ_CUSTOM) {
-            val skipCount = prefs.getString(KEY_FREQ_SKIP_COUNT, "0")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-            val skippedSoFar = prefs.getInt(KEY_FREQ_SKIPPED_SO_FAR, 0)
-            if (skipCount > 0 && skippedSoFar < skipCount) {
-                prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, skippedSoFar + 1).apply()
-                return
-            }
             prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, 0).apply()
         }
 
