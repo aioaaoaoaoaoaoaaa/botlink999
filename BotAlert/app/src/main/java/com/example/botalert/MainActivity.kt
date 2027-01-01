@@ -1012,7 +1012,12 @@ fun BotAlertScreen(
                     color = if (freqMode == BotMessagingService.FREQ_NONE) Color(0xFF2E7D32) else Color(0xFFC62828),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .noRippleClickable { onFreqModeChange(BotMessagingService.FREQ_NONE) }
+                        .noRippleClickable {
+                            onFreqModeChange(
+                                if (freqMode == BotMessagingService.FREQ_NONE) BotMessagingService.FREQ_ALWAYS
+                                else BotMessagingService.FREQ_NONE
+                            )
+                        }
                         .padding(vertical = 4.dp)
                 )
                 Row(
@@ -1026,7 +1031,12 @@ fun BotAlertScreen(
                         fontWeight = FontWeight.SemiBold,
                         color = if (freqMode == BotMessagingService.FREQ_CUSTOM) Color(0xFF2E7D32) else Color(0xFFC62828),
                         modifier = Modifier
-                            .noRippleClickable { onFreqModeChange(BotMessagingService.FREQ_CUSTOM) }
+                            .noRippleClickable {
+                                onFreqModeChange(
+                                    if (freqMode == BotMessagingService.FREQ_CUSTOM) BotMessagingService.FREQ_ALWAYS
+                                    else BotMessagingService.FREQ_CUSTOM
+                                )
+                            }
                             .padding(vertical = 4.dp)
                     )
                     if (freqMode == BotMessagingService.FREQ_CUSTOM) {
