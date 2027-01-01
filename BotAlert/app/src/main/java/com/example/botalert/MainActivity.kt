@@ -561,7 +561,7 @@ fun BotAlertScreen(
             fontFamily = FontFamily.Cursive,
             fontSize = 90.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f),
             modifier = Modifier
                 .align(Alignment.Center)
                 .rotate(-18f)
@@ -650,7 +650,7 @@ fun BotAlertScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             border = BorderStroke(1.dp, Color.Black),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -738,7 +738,7 @@ fun BotAlertScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             border = BorderStroke(1.dp, Color.Black),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -963,7 +963,7 @@ fun BotAlertScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             border = BorderStroke(1.dp, Color.Black),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
@@ -1080,7 +1080,7 @@ fun BotAlertScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f)),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
             border = BorderStroke(1.dp, Color.Black),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
