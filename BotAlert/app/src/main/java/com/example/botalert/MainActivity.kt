@@ -94,6 +94,7 @@ class MainActivity : ComponentActivity() {
 
     private val notifySoundState = mutableStateOf(true)
     private val notifyVibrateState = mutableStateOf(true)
+    private val notifyTtsState = mutableStateOf(false)
     private val soundDurationSecState = mutableStateOf("3")
     private val vibrateDurationSecState = mutableStateOf("3")
 
@@ -246,6 +247,11 @@ class MainActivity : ComponentActivity() {
                         onToggleVibrate = {
                             notifyVibrateState.value = it
                             saveBoolPref(BotMessagingService.KEY_NOTIFY_VIBRATE, it)
+                        },
+                        notifyTts = notifyTtsState.value,
+                        onToggleTts = {
+                            notifyTtsState.value = it
+                            saveBoolPref(BotMessagingService.KEY_NOTIFY_TTS, it)
                         },
                         vibrateDurationSec = vibrateDurationSecState.value,
                         onVibrateDurationChange = {
@@ -447,6 +453,7 @@ class MainActivity : ComponentActivity() {
 
         notifySoundState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_SOUND, true)
         notifyVibrateState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_VIBRATE, true)
+        notifyTtsState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_TTS, false)
         soundDurationSecState.value = prefs.getString(BotMessagingService.KEY_SOUND_DURATION_SEC, "3") ?: "3"
         vibrateDurationSecState.value = prefs.getString(BotMessagingService.KEY_VIBRATE_DURATION_SEC, "3") ?: "3"
 
@@ -499,6 +506,8 @@ fun BotAlertScreen(
     onSoundDurationChange: (String) -> Unit,
     notifyVibrate: Boolean,
     onToggleVibrate: (Boolean) -> Unit,
+    notifyTts: Boolean,
+    onToggleTts: (Boolean) -> Unit,
     vibrateDurationSec: String,
     onVibrateDurationChange: (String) -> Unit,
     sellEnabled: Boolean,
@@ -842,6 +851,7 @@ fun BotAlertScreen(
                         }
                     }
                 }
+                ColorToggleTextRow("Voice", notifyTts, onToggleTts)
                 HorizontalDivider()
 
                 PriceAlertSection(
@@ -1069,6 +1079,7 @@ fun BotAlertScreen(
                         }
                     }
                 }
+                ColorToggleTextRow("Voice", notifyTts, onToggleTts)
                 HorizontalDivider()
 
                 Row(

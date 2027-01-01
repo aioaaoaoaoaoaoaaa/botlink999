@@ -15,9 +15,11 @@ import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.speech.tts.TextToSpeech
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import java.util.Locale
 
 class BotMessagingService : FirebaseMessagingService() {
 
@@ -111,6 +113,32 @@ class BotMessagingService : FirebaseMessagingService() {
             useVibrate = useVibrate,
             vibrateSec = vibrateSec
         )
+
+        if (prefs.getBoolean(KEY_NOTIFY_TTS, false)) {
+            val sellText = data["sell_price"]?.takeIf { it.isNotBlank() }
+                ?: Regex("""Sell\s*:\s*([\d.,]+)""", RegexOption.IGNORE_CASE).find(rawText)?.groupValues?.get(1)
+                ?: ""
+            val buyText = data["buy_price"]?.takeIf { it.isNotBlank() }
+                ?: Regex("""Buy\s*:\s*([\d.,]+)""", RegexOption.IGNORE_CASE).find(rawText)?.groupValues?.get(1)
+                ?: ""
+            val phrases = matchedLabels.map { label ->
+                when (label) {
+                    "APP GG 4 STEPS" -> "link 999 4 step của áp có mã"
+                    "APP SOCIAL" -> "link 999 social của áp có mã"
+                    "WIN GG 4 STEPS" -> "link 999 4 step của uyn có mã"
+                    "WIN SOCIAL" -> "link 999 social của uyn có mã"
+                    "SELL" -> if (sellText.isNotEmpty()) "giá bán là $sellText đạt cảnh báo đã set" else "đạt cảnh báo giá bán"
+                    "BUY" -> if (buyText.isNotEmpty()) "giá mua là $buyText đạt cảnh báo đã set" else "đạt cảnh báo giá mua"
+                    else -> label
+                }
+            }
+            val speechText = if (phrases.isNotEmpty()) {
+                phrases.joinToString(". ")
+            } else {
+                "Có tin nhắn mới từ bốt tê lê gram"
+            }
+            speakVietnamese(this, speechText)
+        }
     }
 
     override fun onNewToken(token: String) {
@@ -217,8 +245,34 @@ class BotMessagingService : FirebaseMessagingService() {
 
         const val KEY_NOTIFY_SOUND = "notify_sound"
         const val KEY_NOTIFY_VIBRATE = "notify_vibrate"
+        const val KEY_NOTIFY_TTS = "notify_tts"
         const val KEY_SOUND_DURATION_SEC = "sound_duration_sec"
         const val KEY_VIBRATE_DURATION_SEC = "vibrate_duration_sec"
+
+        @Volatile
+        private var activeTts: TextToSpeech? = null
+
+        fun speakVietnamese(context: Context, text: String) {
+            try {
+                val appCtx = context.applicationContext
+                activeTts?.shutdown()
+                var ttsRef: TextToSpeech? = null
+                ttsRef = TextToSpeech(appCtx) { status ->
+                    if (status == TextToSpeech.SUCCESS) {
+                        val viLocale = Locale("vi", "VN")
+                        ttsRef?.language = viLocale
+                        ttsRef?.setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                .build()
+                        )
+                        ttsRef?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "link999_tts")
+                    }
+                }
+                activeTts = ttsRef
+            } catch (_: Exception) { }
+        }
         const val KEY_ALERT_ONLY_ON_MATCH = "alert_only_on_match"
 
         fun playCustomAlert(

@@ -162,6 +162,10 @@ class AlarmReceiver : BroadcastReceiver() {
             } catch (_: Exception) { }
         }
 
+        if (prefs.getBoolean(BotMessagingService.KEY_NOTIFY_TTS, false)) {
+            BotMessagingService.speakVietnamese(context, "Đã tới giờ hẹn báo thức")
+        }
+
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
