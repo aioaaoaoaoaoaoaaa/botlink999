@@ -587,9 +587,22 @@ fun BotAlertScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Link999 v2",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        text = buildAnnotatedString {
+                            append("Link999")
+                            addStyle(
+                                SpanStyle(fontSize = 26.sp, fontWeight = FontWeight.ExtraBold),
+                                0, 7
+                            )
+                            append(" v2")
+                            addStyle(
+                                SpanStyle(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                7, 10
+                            )
+                        },
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Surface(
