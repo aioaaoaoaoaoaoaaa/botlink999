@@ -64,11 +64,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -1254,7 +1256,19 @@ private fun InlineAlarmField(
     itemId: Int,
     onValidValue: (String) -> Unit
 ) {
-    val textState = remember(itemId, initialValue) { mutableStateOf(initialValue) }
+    val fieldState = remember(itemId) {
+        mutableStateOf(TextFieldValue(text = initialValue, selection = TextRange(initialValue.length)))
+    }
+    val focusedState = remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(initialValue, focusedState.value) {
+        if (!focusedState.value) {
+            fieldState.value = TextFieldValue(text = initialValue, selection = TextRange(initialValue.length))
+        } else {
+            kotlinx.coroutines.delay(50)
+            val t = fieldState.value.text
+            fieldState.value = fieldState.value.copy(selection = TextRange(t.length))
+        }
+    }
     Surface(
         shape = RoundedCornerShape(6.dp),
         color = Color.Transparent,
@@ -1265,13 +1279,11 @@ private fun InlineAlarmField(
     ) {
         Box(contentAlignment = Alignment.Center) {
             BasicTextField(
-                value = textState.value,
+                value = fieldState.value,
                 onValueChange = { raw ->
-                    val filtered = raw.filter { it.isDigit() }.take(maxLen)
-                    textState.value = filtered
-                    if (filtered.isNotEmpty()) {
-                        onValidValue(filtered)
-                    }
+                    val filtered = raw.text.filter { it.isDigit() }.take(maxLen)
+                    val cursor = raw.selection.end.coerceIn(0, filtered.length)
+                    fieldState.value = TextFieldValue(text = filtered, selection = TextRange(cursor))
                 },
                 singleLine = true,
                 textStyle = TextStyle(
@@ -1286,12 +1298,19 @@ private fun InlineAlarmField(
                 modifier = Modifier
                     .fillMaxWidth()
                     .onFocusChanged { state ->
-                        if (!state.isFocused) {
-                            if (textState.value.isEmpty() && maxLen == 2) {
-                                textState.value = "00"
+                        focusedState.value = state.isFocused
+                        if (state.isFocused) {
+                            val t = fieldState.value.text
+                            fieldState.value = fieldState.value.copy(selection = TextRange(t.length))
+                        } else {
+                            val rawText = fieldState.value.text
+                            if (rawText.isEmpty() && maxLen == 2) {
+                                fieldState.value = TextFieldValue("00", TextRange(2))
                                 onValidValue("00")
+                            } else if (rawText.isNotEmpty() && rawText != initialValue) {
+                                onValidValue(rawText)
                             } else {
-                                textState.value = initialValue
+                                fieldState.value = TextFieldValue(initialValue, TextRange(initialValue.length))
                             }
                         }
                     }

@@ -11,6 +11,8 @@ import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -87,49 +89,78 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     private fun startAlarm(context: Context, alarmId: Int) {
-        try {
-            stopPlayerAndVibrator()
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            mediaPlayer = MediaPlayer().apply {
-                setDataSource(context, uri)
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-                isLooping = true
-                prepare()
-                start()
-            }
-        } catch (_: Exception) { }
+        val prefs = context.getSharedPreferences(BotMessagingService.PREFS_NAME, Context.MODE_PRIVATE)
+        val useSound = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_SOUND, true)
+        val useVibrate = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_VIBRATE, true)
+        val soundSec = prefs.getString(BotMessagingService.KEY_SOUND_DURATION_SEC, "3")?.toIntOrNull()?.coerceIn(1, 60) ?: 3
+        val vibrateSec = prefs.getString(BotMessagingService.KEY_VIBRATE_DURATION_SEC, "3")?.toIntOrNull()?.coerceIn(1, 30) ?: 3
 
-        try {
-            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-                vm.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-            }
-            activeVibrator = vibrator
-            val pattern = longArrayOf(0, 700, 300)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(
-                    VibrationEffect.createWaveform(pattern, 0),
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(pattern, 0)
-            }
-        } catch (_: Exception) { }
+        stopPlayerAndVibrator()
+
+        if (useSound && soundSec > 0) {
+            try {
+                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+                val player = MediaPlayer().apply {
+                    setDataSource(context, uri)
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    isLooping = true
+                    prepare()
+                    start()
+                }
+                mediaPlayer = player
+                Handler(Looper.getMainLooper()).postDelayed({
+                    try {
+                        if (mediaPlayer === player) {
+                            if (player.isPlaying) player.stop()
+                            player.release()
+                            mediaPlayer = null
+                        }
+                    } catch (_: Exception) { }
+                }, soundSec * 1000L)
+            } catch (_: Exception) { }
+        }
+
+        if (useVibrate && vibrateSec > 0) {
+            try {
+                val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                    vm.defaultVibrator
+                } else {
+                    @Suppress("DEPRECATION")
+                    context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                }
+                activeVibrator = vibrator
+                val pattern = longArrayOf(0, 700, 300)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(
+                        VibrationEffect.createWaveform(pattern, 0),
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(pattern, 0)
+                }
+                Handler(Looper.getMainLooper()).postDelayed({
+                    try {
+                        if (activeVibrator === vibrator) {
+                            vibrator.cancel()
+                            activeVibrator = null
+                        }
+                    } catch (_: Exception) { }
+                }, vibrateSec * 1000L)
+            } catch (_: Exception) { }
+        }
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
