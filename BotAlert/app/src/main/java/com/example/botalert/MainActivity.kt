@@ -468,7 +468,7 @@ fun BotAlertScreen(
             fontFamily = FontFamily.Cursive,
             fontSize = 90.sp,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.18f),
+            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.35f),
             modifier = Modifier
                 .align(Alignment.Center)
                 .rotate(-18f)
@@ -606,7 +606,7 @@ fun BotAlertScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
                         .padding(14.dp)
                 ) {
                     Text(
@@ -863,7 +863,7 @@ fun BotAlertScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Tùy chỉnh (bỏ qua)",
+                        text = "Bỏ qua x tbao rồi tbao lại",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = if (freqMode == BotMessagingService.FREQ_CUSTOM) Color(0xFF2E7D32) else Color(0xFFC62828),
@@ -896,7 +896,7 @@ fun BotAlertScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Tự ẩn thông báo (0 = không)",
+                        text = "Tự ẩn thông báo sau",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Row(
@@ -1011,7 +1011,7 @@ private fun CompactTextInput(
 ) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
+        color = Color.Transparent,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
         modifier = modifier.height(38.dp)
     ) {
@@ -1051,7 +1051,7 @@ private fun CompactNumberBox(
 ) {
     Surface(
         shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (enabled) 1f else 0.4f),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (enabled) 0.55f else 0.3f),
         modifier = Modifier
             .width(56.dp)
             .height(34.dp)
@@ -1194,29 +1194,25 @@ private fun ModeButton(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    if (selected) {
-        val activeColor = Color(0xFF2E7D32)
-        OutlinedButton(
-            onClick = onClick,
-            border = BorderStroke(1.dp, activeColor),
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+    val activeColor = Color(0xFF2E7D32)
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = Color.Transparent,
+        border = if (selected) BorderStroke(1.dp, activeColor) else null,
+        modifier = Modifier
+            .height(18.dp)
+            .clickable { onClick() }
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.padding(horizontal = 16.dp)
         ) {
             Text(
                 text = label,
-                fontWeight = FontWeight.Bold,
-                color = activeColor,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-    } else {
-        TextButton(
-            onClick = onClick,
-            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = label,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                lineHeight = 14.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                color = if (selected) activeColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false
             )
