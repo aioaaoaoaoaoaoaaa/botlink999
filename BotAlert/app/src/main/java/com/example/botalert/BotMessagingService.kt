@@ -61,7 +61,7 @@ class BotMessagingService : FirebaseMessagingService() {
             val skipCount = prefs.getString(KEY_FREQ_SKIP_COUNT, "0")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
             val skippedSoFar = prefs.getInt(KEY_FREQ_SKIPPED_SO_FAR, 0)
             if (skipCount > 0 && skippedSoFar < skipCount) {
-                prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, skippedSoFar + 1).apply()
+                prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, skippedSoFar + 1).commit()
                 return
             }
         }
@@ -82,7 +82,7 @@ class BotMessagingService : FirebaseMessagingService() {
 
         // Đã gửi thông báo -> reset bộ đếm bỏ qua
         if (freqMode == FREQ_CUSTOM) {
-            prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, 0).apply()
+            prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, 0).commit()
         }
 
         val notifyTitle: String? = if (matchedLabels.isNotEmpty()) {
