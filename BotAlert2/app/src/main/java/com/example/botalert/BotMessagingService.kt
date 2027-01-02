@@ -58,33 +58,15 @@ class BotMessagingService : FirebaseMessagingService() {
             return
         }
 
-        // 2. Nếu chọn Bỏ qua x tbao rồi tbao lại -> đếm MỌI tin nhắn từ bot (không cần khớp điều kiện)
-        if (freqMode == FREQ_CUSTOM) {
-            val skipCount = prefs.getString(KEY_FREQ_SKIP_COUNT, "0")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-            val skippedSoFar = prefs.getInt(KEY_FREQ_SKIPPED_SO_FAR, 0)
-            if (skipCount > 0 && skippedSoFar < skipCount) {
-                prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, skippedSoFar + 1).commit()
-                return
-            }
-        }
-
-        // 3. Kiểm tra các điều kiện cảnh báo (Sell / Buy / APP / WIN)
-        val hasAnyRuleEnabled = prefs.getBoolean(KEY_SELL_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_BUY_ALERT_ENABLED, false) ||
-            prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, true) ||
+        // 2. Kiểm tra 4 điều kiện campaign (APP / WIN)
+        val hasAnyRuleEnabled = prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, true) ||
             prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, true) ||
             prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, true) ||
             prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, true)
 
-        val matchedLabels = evaluatePriceAlerts(rawText, data, prefs)
+        val matchedLabels = evaluateCampaignAlerts(rawText, prefs)
         if (hasAnyRuleEnabled && matchedLabels.isEmpty()) {
-            // Có bật điều kiện nhưng không khớp -> chỉ cập nhật dữ liệu trong app, không hiện thông báo
             return
-        }
-
-        // Đã gửi thông báo -> reset bộ đếm bỏ qua
-        if (freqMode == FREQ_CUSTOM) {
-            prefs.edit().putInt(KEY_FREQ_SKIPPED_SO_FAR, 0).commit()
         }
 
         val notifyTitle: String? = if (matchedLabels.isNotEmpty()) {
@@ -517,23 +499,49 @@ class BotMessagingService : FirebaseMessagingService() {
             return matched
         }
 
+        fun evaluateCampaignAlerts(
+            rawText: String,
+            prefs: SharedPreferences
+        ): List<String> {
+            val matched = mutableListOf<String>()
+            extractCampaignCounts(rawText, "App")?.let { (g4s, social) ->
+                if (prefs.getBoolean(KEY_APP_G4S_ALERT_ENABLED, true) && g4s != 0) {
+                    matched.add("APP GG 4 STEPS")
+                }
+                if (prefs.getBoolean(KEY_APP_SOCIAL_ALERT_ENABLED, true) && social != 0) {
+                    matched.add("APP SOCIAL")
+                }
+            }
+            extractCampaignCounts(rawText, "Win")?.let { (g4s, social) ->
+                if (prefs.getBoolean(KEY_WIN_G4S_ALERT_ENABLED, true) && g4s != 0) {
+                    matched.add("WIN GG 4 STEPS")
+                }
+                if (prefs.getBoolean(KEY_WIN_SOCIAL_ALERT_ENABLED, true) && social != 0) {
+                    matched.add("WIN SOCIAL")
+                }
+            }
+            return matched
+        }
+
         fun formatMessageForDisplay(rawText: String, singleLine: Boolean): String {
-            if (!singleLine || rawText.isBlank()) return rawText
-            val lines = rawText.lines()
-            val appIdx = lines.indexOfFirst { it.trimStart().startsWith("App:", ignoreCase = true) }
-            val winIdx = lines.indexOfFirst { it.trimStart().startsWith("Win:", ignoreCase = true) }
-            if (appIdx == -1 || winIdx == -1 || appIdx == winIdx) return rawText
+            if (rawText.isBlank()) return rawText
+            // Lọc bỏ 2 dòng Sell và Buy cho bản khách hàng
+            val filtered = rawText.lines().filterNot { line ->
+                val t = line.trimStart()
+                t.startsWith("Sell:", ignoreCase = true) || t.startsWith("Buy", ignoreCase = true)
+            }
+            if (!singleLine) return filtered.joinToString("\n")
+            val appIdx = filtered.indexOfFirst { it.trimStart().startsWith("App:", ignoreCase = true) }
+            val winIdx = filtered.indexOfFirst { it.trimStart().startsWith("Win:", ignoreCase = true) }
+            if (appIdx == -1 || winIdx == -1 || appIdx == winIdx) return filtered.joinToString("\n")
 
-            val appLine = lines[appIdx].trim()
-            val winLine = lines[winIdx].trim()
-            val combined = "$appLine | $winLine"
-
+            val combined = "${filtered[appIdx].trim()} | ${filtered[winIdx].trim()}"
             val result = mutableListOf<String>()
-            for (i in lines.indices) {
+            for (i in filtered.indices) {
                 when (i) {
                     appIdx -> result.add(combined)
-                    winIdx -> Unit // đã gộp vào dòng App
-                    else -> result.add(lines[i])
+                    winIdx -> Unit
+                    else -> result.add(filtered[i])
                 }
             }
             return result.joinToString("\n")
