@@ -121,14 +121,16 @@ class BotMessagingService : FirebaseMessagingService() {
             val buyText = data["buy_price"]?.takeIf { it.isNotBlank() }
                 ?: Regex("""Buy\s*:\s*([\d.,]+)""", RegexOption.IGNORE_CASE).find(rawText)?.groupValues?.get(1)
                 ?: ""
+            val sellSpoken = parseNumericPrice(sellText)?.toLong()?.let { priceToVietnameseWords(it) } ?: ""
+            val buySpoken = parseNumericPrice(buyText)?.toLong()?.let { priceToVietnameseWords(it) } ?: ""
             val phrases = matchedLabels.map { label ->
                 when (label) {
-                    "APP GG 4 STEPS" -> "link 999 4 step của áp có mã"
-                    "APP SOCIAL" -> "link 999 social của áp có mã"
-                    "WIN GG 4 STEPS" -> "link 999 4 step của uyn có mã"
-                    "WIN SOCIAL" -> "link 999 social của uyn có mã"
-                    "SELL" -> if (sellText.isNotEmpty()) "giá bán là $sellText đạt cảnh báo đã set" else "đạt cảnh báo giá bán"
-                    "BUY" -> if (buyText.isNotEmpty()) "giá mua là $buyText đạt cảnh báo đã set" else "đạt cảnh báo giá mua"
+                    "APP GG 4 STEPS" -> "link 999 4 step của áp có mã kìa bé iu"
+                    "APP SOCIAL" -> "link 999 social của áp có mã kìa bé iu"
+                    "WIN GG 4 STEPS" -> "link 999 4 step của uyn có mã kìa bé iu"
+                    "WIN SOCIAL" -> "link 999 social của uyn có mã kìa bé iu"
+                    "SELL" -> if (sellSpoken.isNotEmpty()) "giá bán hiện tại là $sellSpoken" else "đạt cảnh báo giá bán"
+                    "BUY" -> if (buySpoken.isNotEmpty()) "giá mua hiện tại là $buySpoken" else "đạt cảnh báo giá mua"
                     else -> label
                 }
             }
@@ -137,7 +139,8 @@ class BotMessagingService : FirebaseMessagingService() {
             } else {
                 "Có tin nhắn mới từ bốt tê lê gram"
             }
-            speakVietnamese(this, speechText)
+            val ttsRepeat = prefs.getString(KEY_TTS_REPEAT_COUNT, "1")?.toIntOrNull()?.coerceIn(1, 10) ?: 1
+            speakVietnamese(this, speechText, ttsRepeat)
         }
     }
 
@@ -246,20 +249,67 @@ class BotMessagingService : FirebaseMessagingService() {
         const val KEY_NOTIFY_SOUND = "notify_sound"
         const val KEY_NOTIFY_VIBRATE = "notify_vibrate"
         const val KEY_NOTIFY_TTS = "notify_tts"
+        const val KEY_TTS_REPEAT_COUNT = "tts_repeat_count"
         const val KEY_SOUND_DURATION_SEC = "sound_duration_sec"
         const val KEY_VIBRATE_DURATION_SEC = "vibrate_duration_sec"
 
         @Volatile
         private var activeTts: TextToSpeech? = null
 
-        fun speakVietnamese(context: Context, text: String) {
+        fun priceToVietnameseWords(amount: Long): String {
+            if (amount <= 0) return "không đồng"
+            val digits = arrayOf("không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín")
+            fun readTwo(n: Int): String {
+                val t = n / 10
+                val u = n % 10
+                return when {
+                    t == 0 -> digits[u]
+                    t == 1 -> when (u) {
+                        0 -> "mười"
+                        5 -> "mười lăm"
+                        else -> "mười ${digits[u]}"
+                    }
+                    else -> when (u) {
+                        0 -> "${digits[t]} mươi"
+                        1 -> "${digits[t]} mươi mốt"
+                        5 -> "${digits[t]} mươi lăm"
+                        else -> "${digits[t]} mươi ${digits[u]}"
+                    }
+                }
+            }
+            val parts = mutableListOf<String>()
+            val millions = (amount / 1_000_000).toInt()
+            val thousands = ((amount % 1_000_000) / 1000).toInt()
+            val remainder = (amount % 1000).toInt()
+            if (millions > 0) {
+                parts.add("${readTwo(millions)} triệu")
+            }
+            if (thousands > 0) {
+                parts.add("${readTwo(thousands)} nghìn")
+            }
+            if (remainder > 0) {
+                val hundreds = remainder / 100
+                val tensUnits = remainder % 100
+                if (hundreds > 0) parts.add("${digits[hundreds]} trăm")
+                if (tensUnits > 0) {
+                    if (tensUnits < 10 && (hundreds > 0 || thousands > 0 || millions > 0)) {
+                        parts.add("lẻ ${digits[tensUnits]}")
+                    } else {
+                        parts.add(readTwo(tensUnits))
+                    }
+                }
+            }
+            return parts.joinToString(", ") + " đồng"
+        }
+
+        fun speakVietnamese(context: Context, text: String, repeatCount: Int = 1) {
             try {
                 val appCtx = context.applicationContext
                 activeTts?.shutdown()
                 var ttsRef: TextToSpeech? = null
                 ttsRef = TextToSpeech(appCtx) { status ->
                     if (status == TextToSpeech.SUCCESS) {
-                        val viLocale = Locale("vi", "VN")
+                        val viLocale = Locale.forLanguageTag("vi-VN")
                         ttsRef?.language = viLocale
                         ttsRef?.setAudioAttributes(
                             AudioAttributes.Builder()
@@ -267,7 +317,11 @@ class BotMessagingService : FirebaseMessagingService() {
                                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                                 .build()
                         )
-                        ttsRef?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "link999_tts")
+                        val times = repeatCount.coerceIn(1, 10)
+                        for (i in 0 until times) {
+                            val mode = if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+                            ttsRef?.speak(text, mode, null, "link999_tts_$i")
+                        }
                     }
                 }
                 activeTts = ttsRef

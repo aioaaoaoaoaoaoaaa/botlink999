@@ -163,7 +163,8 @@ class AlarmReceiver : BroadcastReceiver() {
         }
 
         if (prefs.getBoolean(BotMessagingService.KEY_NOTIFY_TTS, false)) {
-            BotMessagingService.speakVietnamese(context, "Đã tới giờ hẹn báo thức")
+            val ttsRepeat = prefs.getString(BotMessagingService.KEY_TTS_REPEAT_COUNT, "1")?.toIntOrNull()?.coerceIn(1, 10) ?: 1
+            BotMessagingService.speakVietnamese(context, "Đã tới giờ hẹn báo thức", ttsRepeat)
         }
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

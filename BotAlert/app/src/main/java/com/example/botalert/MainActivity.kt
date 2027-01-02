@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
     private val notifySoundState = mutableStateOf(true)
     private val notifyVibrateState = mutableStateOf(true)
     private val notifyTtsState = mutableStateOf(false)
+    private val ttsRepeatCountState = mutableStateOf("1")
     private val soundDurationSecState = mutableStateOf("3")
     private val vibrateDurationSecState = mutableStateOf("3")
 
@@ -252,6 +253,12 @@ class MainActivity : ComponentActivity() {
                         onToggleTts = {
                             notifyTtsState.value = it
                             saveBoolPref(BotMessagingService.KEY_NOTIFY_TTS, it)
+                        },
+                        ttsRepeatCount = ttsRepeatCountState.value,
+                        onTtsRepeatCountChange = {
+                            val filtered = it.filter { ch -> ch.isDigit() }
+                            ttsRepeatCountState.value = filtered
+                            saveStringPref(BotMessagingService.KEY_TTS_REPEAT_COUNT, filtered)
                         },
                         vibrateDurationSec = vibrateDurationSecState.value,
                         onVibrateDurationChange = {
@@ -454,6 +461,7 @@ class MainActivity : ComponentActivity() {
         notifySoundState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_SOUND, true)
         notifyVibrateState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_VIBRATE, true)
         notifyTtsState.value = prefs.getBoolean(BotMessagingService.KEY_NOTIFY_TTS, false)
+        ttsRepeatCountState.value = prefs.getString(BotMessagingService.KEY_TTS_REPEAT_COUNT, "1") ?: "1"
         soundDurationSecState.value = prefs.getString(BotMessagingService.KEY_SOUND_DURATION_SEC, "3") ?: "3"
         vibrateDurationSecState.value = prefs.getString(BotMessagingService.KEY_VIBRATE_DURATION_SEC, "3") ?: "3"
 
@@ -508,6 +516,8 @@ fun BotAlertScreen(
     onToggleVibrate: (Boolean) -> Unit,
     notifyTts: Boolean,
     onToggleTts: (Boolean) -> Unit,
+    ttsRepeatCount: String,
+    onTtsRepeatCountChange: (String) -> Unit,
     vibrateDurationSec: String,
     onVibrateDurationChange: (String) -> Unit,
     sellEnabled: Boolean,
@@ -768,20 +778,47 @@ fun BotAlertScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "TRẠNG THÁI CẢNH BÁO",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (alertCardExpanded) {
-                        if (isDarkMode) Color(0xFF22D3EE) else Color(0xFF00ACC1)
-                    } else {
-                        Color(0xFFC62828)
-                    },
-                    letterSpacing = 0.8.sp,
-                    modifier = Modifier
-                        .noRippleClickable { onToggleAlertCardExpanded() }
-                        .padding(vertical = 4.dp)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "TRẠNG THÁI CẢNH BÁO",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (alertCardExpanded) {
+                            if (isDarkMode) Color(0xFF22D3EE) else Color(0xFF00ACC1)
+                        } else {
+                            Color(0xFFC62828)
+                        },
+                        letterSpacing = 0.8.sp,
+                        modifier = Modifier
+                            .noRippleClickable { onToggleAlertCardExpanded() }
+                            .padding(vertical = 4.dp)
+                    )
+                    if (alertCardExpanded) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Voice",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (notifyTts) Color(0xFF2E7D32) else Color(0xFFC62828),
+                                modifier = Modifier
+                                    .noRippleClickable { onToggleTts(!notifyTts) }
+                                    .padding(vertical = 4.dp)
+                            )
+                            CompactNumberBox(
+                                value = ttsRepeatCount,
+                                onValueChange = onTtsRepeatCountChange,
+                                enabled = notifyTts
+                            )
+                        }
+                    }
+                }
                 if (alertCardExpanded) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -851,7 +888,6 @@ fun BotAlertScreen(
                         }
                     }
                 }
-                ColorToggleTextRow("Voice", notifyTts, onToggleTts)
                 HorizontalDivider()
 
                 PriceAlertSection(
@@ -1079,7 +1115,6 @@ fun BotAlertScreen(
                         }
                     }
                 }
-                ColorToggleTextRow("Voice", notifyTts, onToggleTts)
                 HorizontalDivider()
 
                 Row(
