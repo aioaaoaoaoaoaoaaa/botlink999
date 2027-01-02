@@ -97,22 +97,14 @@ class BotMessagingService : FirebaseMessagingService() {
         )
 
         if (prefs.getBoolean(KEY_NOTIFY_TTS, false)) {
-            val sellText = data["sell_price"]?.takeIf { it.isNotBlank() }
-                ?: Regex("""Sell\s*:\s*([\d.,]+)""", RegexOption.IGNORE_CASE).find(rawText)?.groupValues?.get(1)
-                ?: ""
-            val buyText = data["buy_price"]?.takeIf { it.isNotBlank() }
-                ?: Regex("""Buy\s*:\s*([\d.,]+)""", RegexOption.IGNORE_CASE).find(rawText)?.groupValues?.get(1)
-                ?: ""
-            val sellSpoken = parseNumericPrice(sellText)?.toLong()?.let { priceToVietnameseWords(it) } ?: ""
-            val buySpoken = parseNumericPrice(buyText)?.toLong()?.let { priceToVietnameseWords(it) } ?: ""
+            val appCounts = extractCampaignCounts(rawText, "App")
+            val winCounts = extractCampaignCounts(rawText, "Win")
             val phrases = matchedLabels.map { label ->
                 when (label) {
-                    "APP GG 4 STEPS" -> "link 999 4 step của áp có mã kìa bé iu"
-                    "APP SOCIAL" -> "link 999 social của áp có mã kìa bé iu"
-                    "WIN GG 4 STEPS" -> "link 999 4 step của uyn có mã kìa bé iu"
-                    "WIN SOCIAL" -> "link 999 social của uyn có mã kìa bé iu"
-                    "SELL" -> if (sellSpoken.isNotEmpty()) "giá bán hiện tại là $sellSpoken" else "đạt cảnh báo giá bán"
-                    "BUY" -> if (buySpoken.isNotEmpty()) "giá mua hiện tại là $buySpoken" else "đạt cảnh báo giá mua"
+                    "APP GG 4 STEPS" -> "link 999 4 step của áp có ${appCounts?.first ?: 0} mã"
+                    "APP SOCIAL" -> "link 999 social của áp có ${appCounts?.second ?: 0} mã"
+                    "WIN GG 4 STEPS" -> "link 999 4 step của uyn có ${winCounts?.first ?: 0} mã"
+                    "WIN SOCIAL" -> "link 999 social của uyn có ${winCounts?.second ?: 0} mã"
                     else -> label
                 }
             }
